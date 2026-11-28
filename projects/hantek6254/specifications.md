@@ -81,20 +81,37 @@ hantek6254\
 
 * VID `04B5`, PID `6CDE`. Product name in Windows: `Hantek6000B`.
 * Device instance seen on 2026-11-28: `USB\VID_04B5&PID_6CDE\5&242A2F40&0&2`.
-* Needs a USB 2.0 high-speed link.
-* ASSUMPTION: bulk OUT endpoint `0x02`, bulk IN endpoint `0x86`. Source: hantek6254bd-mac
-  `usb_transport.py`. Stage 030 verifies this from the descriptors.
-* ASSUMPTION: vendor control requests `0xEA` (wake), `0xA2` (memory read, calibration at wValue
-  `0x1600`, 1154 bytes), `0xB2`, `0xB3`. Source: same file. Stage 020 records the full list.
-* ASSUMPTION: the FPGA loads its own bitstream from on-board flash. The host does not upload
-  firmware. Stage 020 verifies this from the upstream code.
+* Needs a USB 2.0 high-speed link. Control request `0xB2` returns byte 0 = 1 on a high-speed
+  link.
+* Configuration 1, interface 0. Bulk OUT endpoint `0x02`, bulk IN endpoint `0x86`. Both
+  upstream projects agree. Stage 030 reads the descriptors of our scope to confirm.
+* Vendor control requests: `0xEA` wake (OUT, can STALL), `0xB3` begin command (OUT, 10 bytes),
+  `0xB2` ready and link check (IN, 10 bytes), `0xA2` info read (IN; wValue `0x1580` ID string
+  71 bytes, `0x15E0` 8 bytes, `0x1600` calibration 1154 bytes), `0xF1` bitstream flash read (IN,
+  wValue `0x1E00`, 64 bytes per read). Full protocol: `.llm/references/hantek6254bd-mac.md`
+  and `.llm/references/libhantek6xx4.md`.
+* Every bulk OUT command is framed as `0xB3`, then `0xB2`, then the bulk write. Command replies
+  are bulk IN reads of 512 bytes.
+* The host uploads no firmware and no bitstream. The FPGA bitstream is in a 512 KiB on-board
+  flash. Evidence: neither upstream project uploads an image, and Windows listed the scope as
+  PID `6CDE` while its driver was blocked. See the references, §70.
+* Calibration table: 577 LE uint16 words. Word 576 = `0xFBCF`. It holds offset (DAC midpoint)
+  data only, not gain data.
 
 ### 42. Hardware facts
 
-* ADC: HMCAD1511. FPGA: Xilinx Spartan-6 XC6SLX16. Source: sigrok wiki. ASSUMPTION: not
-  checked on this unit.
-* Upstream tested maxima: 1 GSa/s with 1 channel, 500 MSa/s with 2 channels, 250 MSa/s with 4
-  channels. Source: hantek6254bd-mac README.
+* ADC: HMCAD1511 (SPI chip select 4). PLL: ADF4360-2 (chip select 2). Front-end relays: shift
+  register (chip select 1). Source: libhantek6xx4 `hantek_usb.h`.
+* FPGA: Xilinx Spartan-6 XC6SLX16. Source: sigrok wiki. ASSUMPTION: not checked on this unit.
+  The upstream code does not name the FPGA.
+* Base sample clock 125 MHz. The HMCAD1511 interleaves to 1 GSa/s in total.
+* Sample memory: 65536 bytes. Depth per channel: 4096 to 65536, with depth × lanes ≤ 65536.
+* Samples: unsigned 8-bit. 25 codes per division. Code 128 is the centre.
+* Upstream tested maxima: 1 GSa/s and 65536 points with 1 channel, 500 MSa/s and 32768 points
+  with 2 channels, 250 MSa/s and 16384 points with 4 channels. Source: hantek6254bd-mac
+  README.
+* PCB revision 105 needs other ADC full-scale values (libhantek6xx4). The revision is in the ID
+  string, characters 14–18. ASSUMPTION: our unit is not revision 105. Stage 030 or 040 reads it.
 
 ### 43. Windows driver state on 2026-11-28
 

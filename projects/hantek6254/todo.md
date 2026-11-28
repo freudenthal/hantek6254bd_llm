@@ -6,12 +6,12 @@
 
 ## Current state
 
-* **Active stage:** none — between stages. The next stage is stage-020-protocol-references.
-* **Last action:** 2026-11-28: stage 010 complete. Product commit `3d28887`: uv package, MIT
-  license, third-party notices, smoke tests.
-* **Next action:** Start stage 020. Clone both upstream repositories into
-  `.llm/scratch/stage-020/` and write the protocol references.
-* **Verification:** 2026-11-28, `uv run pytest -q` in `hantek6254\`: 3 passed in 0.80 s.
+* **Active stage:** none — between stages. The next stage is stage-030-winusb-bind.
+* **Last action:** 2026-11-28: stage 020 complete. Protocol references written:
+  `references/hantek6254bd-mac.md` and `references/libhantek6xx4.md`. No product change.
+* **Next action:** Start stage 030. It needs the user: an administrator PowerShell to remove the
+  Hantek driver packages, and Zadig to bind WinUSB. Show the commands. Do not run them.
+* **Verification:** 2026-11-28, `uv run pytest -q` in `hantek6254\`: 3 passed in 0.68 s.
 * **Blocked on:** nothing.
 * **Uncommitted work:** none.
 
@@ -20,7 +20,7 @@
 | Stage | Title | Status | Updated |
 |---|---|---|---|
 | stage-010-product-skeleton | Product skeleton | COMPLETE | 2026-11-28 |
-| stage-020-protocol-references | Protocol references | NOT STARTED | 2026-11-28 |
+| stage-020-protocol-references | Protocol references | COMPLETE | 2026-11-28 |
 | stage-030-winusb-bind | Bind WinUSB and probe the scope | NOT STARTED | 2026-11-28 |
 | stage-040-usb-transport | USB transport | NOT STARTED | 2026-11-28 |
 
