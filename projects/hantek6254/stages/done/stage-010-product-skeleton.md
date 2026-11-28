@@ -1,6 +1,6 @@
 # Stage 010 — product skeleton
 
-**Status:** NOT STARTED
+**Status:** COMPLETE
 **Updated:** 2026-11-28
 **Cap:** 16 KB of plan text. 3 run log entries.
 
@@ -63,22 +63,47 @@ Product files (6):
 
 ## Acceptance criteria
 
-* [ ] The user picked a license. `decisions.md` §50 records it. `LICENSE` holds it.
-* [ ] `uv sync` makes `hantek6254\.venv` with no error.
-* [ ] `uv run pytest -q` passes with the scope unplugged. The result has a count and a runtime.
-* [ ] The smoke test proves that a libusb backend loads from `libusb_package`.
-* [ ] `THIRD_PARTY_NOTICES.md` names both upstream projects with their license texts (I-05).
-* [ ] `specifications.md` §20 has the verification command and the build command.
-* [ ] `testing.md` §20 lists the smoke test. G-04 is closed.
-* [ ] The product commit and the `.llm` commit both start with `stage-010:`.
+* [x] The user picked a license. `decisions.md` §50 records it. `LICENSE` holds it.
+* [x] `uv sync` makes `hantek6254\.venv` with no error.
+* [x] `uv run pytest -q` passes with the scope unplugged. The result has a count and a runtime.
+* [x] The smoke test proves that a libusb backend loads from `libusb_package`.
+* [x] `THIRD_PARTY_NOTICES.md` names both upstream projects with their license texts (I-05).
+* [x] `specifications.md` §20 has the verification command and the build command.
+* [x] `testing.md` §20 lists the smoke test. G-04 is closed.
+* [x] The product commit and the `.llm` commit both start with `stage-010:`.
 
 ## New corrections
 
 ## Run log
 
+### 2026-11-28 — run 1
+
+* Step 1: the user asked for "the most open license possible like MIT". MIT recorded in
+  `decisions.md` §50. A public-domain license gives no gain, because the upstream MIT and
+  BSD-2-Clause notices still apply to adapted code.
+* Step 2: `uv init` made `README.md`, `.python-version`, and a `[project.scripts]` entry
+  `hantek6254:main`. Removed `README.md`, the `readme` key, and the script entry (no `main`
+  exists yet; stage 070 adds the run command).
+* Deviation: `.python-version` stays, pinned to `3.12`. Without it, `uv add` made `.venv` with a
+  uv-managed CPython 3.13.15. With the pin, `.venv` uses the global Python 3.12.0. The product
+  commit has 8 files, not 6: `.python-version` and `uv.lock` are the extra files.
+* Deviation: `pyproject.toml` declares `license = "MIT"` and `license-files`. The first `uv add`
+  failed with "`project.license-files` glob `LICENSE` did not match any files", because
+  `LICENSE` did not exist yet. Wrote `LICENSE` first, then `uv add` passed.
+* Step 3: locked pyusb 1.3.1, libusb-package 1.0.30.1, numpy 2.5.5, PyQt6 6.12.1, pyqtgraph
+  0.14.0, pytest 9.2.0.
+* Step 5: fetched both license texts from GitHub. hantek6254bd-mac `LICENSE` at commit
+  `f5476978`. libhantek6xx4 has no license file; its BSD-2-Clause text is in the "License"
+  section of `README.md` at commit `8a036d71`. The `LICENSE` body was compared by `diff` with the
+  upstream MIT body: equal except the copyright line.
+* Step 6: `uv run pytest -q` two times, scope unplugged: 3 passed in 0.86 s (wall 2.42 s); 3
+  passed in 0.80 s (wall 1.71 s). I-01 grep: no match.
+* Step 8: product commit `3d28887` "stage-010: product skeleton". No Claude co-author line, as
+  the hard rules require.
+
 ## Mandatory actions for the next run
 
-* Follow the Boot protocol in `.llm/readme.md`. Start at step 1 of the Initial plan.
+* None. The stage is complete.
 
 ## Optional fixes
 
@@ -86,4 +111,4 @@ Product files (6):
 
 ## Open questions
 
-* Which license does the user want? (Initial plan step 1.)
+* Answered 2026-11-28: MIT. See `decisions.md` §50.

@@ -6,10 +6,7 @@
 
 ## 10. Verification method
 
-The verification command is `none` until stage 010 sets it. Until then, a stage verifies by its
-acceptance criteria.
-
-After stage 010, the verification command runs the unit tests. Unit tests need no hardware
+The verification command is `uv run pytest -q`, run in `hantek6254\`. It runs the unit tests. Unit tests need no hardware
 (invariant I-03).
 
 A hardware check needs the scope on a USB 2.0 high-speed port. A hardware check is manual. It is
@@ -19,6 +16,9 @@ not part of the verification command. Record each hardware check result in `meas
 
 | Check | What it proves | Where it runs |
 |---|---|---|
+| `tests/test_smoke.py::test_version` | The package imports and has version 0.1.0. | Verification command |
+| `tests/test_smoke.py::test_libusb_backend_loads` | pyusb imports and `libusb-1.0.dll` from `libusb_package` loads. | Verification command |
+| `tests/test_smoke.py::test_gui_libraries_import` | PyQt6 and pyqtgraph import. | Verification command |
 
 ## 30. Instruments
 
@@ -31,5 +31,7 @@ not part of the verification command. Record each hardware check result in `meas
 ## 40. How to run
 
 ```
-none yet
+cd C:\Users\greenblob\Documents\hantek\hantek6254
+uv sync
+uv run pytest -q
 ```

@@ -25,9 +25,9 @@ Operate a Hantek 6254BD on Windows 11 with Memory Integrity on. Supply these ite
 
 ## 20. Environment, build, and execution
 
-* **Verification command:** none. Stage 010 sets this value. Until then, a stage verifies by its
-  acceptance criteria.
-* **Build command:** none. Stage 010 sets this value.
+* **Verification command:** `uv run pytest -q`. Run it in `hantek6254\`. Stage 010 result:
+  3 passed, 0.8 s test time, 1.7 s to 2.4 s wall time.
+* **Build command:** `uv sync`. Run it in `hantek6254\`. It makes `hantek6254\.venv`.
 * **Run command:** none. Stage 070 sets this value.
 * **Toolchain and versions:**
   * Windows 11 Pro 10.0.26200, x64. Memory Integrity on.
@@ -36,8 +36,12 @@ Operate a Hantek 6254BD on Windows 11 with Memory Integrity on. Supply these ite
   * Git at `C:\Program Files\Git\cmd\git.exe`. CMake is installed. No C compiler is installed.
   * Global Python already has PyQt6 6.5.3, numpy 1.26.4, scipy 1.15.2, pytest 9.1.1. The project
     environment must declare its own dependencies. Do not rely on the global packages.
-  * Planned project dependencies: pyusb, libusb-package, numpy, PyQt6, pyqtgraph, pytest.
-    ASSUMPTION: `libusb-package` supplies `libusb-1.0.dll` for Windows. Stage 010 verifies this.
+  * `.python-version` pins 3.12. uv uses the global Python 3.12.0 for `.venv`. Without the pin,
+    uv picked a uv-managed CPython 3.13.15.
+  * Project dependencies, locked in `uv.lock` on 2026-11-28: pyusb 1.3.1, libusb-package
+    1.0.30.1, numpy 2.5.5, PyQt6 6.12.1, pyqtgraph 0.14.0. Development: pytest 9.2.0.
+  * `libusb-package` supplies `libusb-1.0.dll` for Windows. Verified by
+    `tests/test_smoke.py::test_libusb_backend_loads`.
   * Zadig binds WinUSB to the scope. The user runs it with administrator rights. See stage 030.
 
 ## 30. Directory layout
@@ -47,13 +51,15 @@ Workspace root: `C:\Users\greenblob\Documents\hantek\`.
 ```
 hantek\
 ├── .llm\                          Workspace documents. Own repository.
-├── hantek6254\                    Product repository. Created 2026-11-28. Empty.
+├── hantek6254\                    Product repository. Created 2026-11-28.
 ├── Hantek-6000_Ver2.2.7_D20220325\ Vendor software, drivers, SDK, and manuals. Read only.
 ├── hantekdriver\                  Vendor driver, newer package. Read only. HVCI blocks it.
 └── hanteksdk\                     Copy of the vendor SDK. Read only.
 ```
 
-Planned product layout. Stage 010 makes the first part of it.
+Product layout. Stage 010 made `pyproject.toml`, `uv.lock`, `.python-version`, `.gitignore`,
+`LICENSE`, `THIRD_PARTY_NOTICES.md`, `src\hantek6254\__init__.py`, and `tests\test_smoke.py`.
+The subpackages are planned.
 
 ```
 hantek6254\

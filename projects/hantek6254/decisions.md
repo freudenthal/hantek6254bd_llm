@@ -53,3 +53,16 @@
   Python packages.
 * **Rejected options:** Global pip install (it mixes with other projects on the PC).
 * **Affects:** specifications.md §20, stage 010.
+
+## 50. MIT license for the product
+
+* **Date:** 2026-11-28
+* **Decision:** License the product under MIT. `LICENSE` holds the text. The copyright holder is
+  Freudenthal.
+* **Why:** The user asked for the most open license, "like MIT". The upstream code is MIT and
+  BSD-2-Clause. Both licenses require that copies keep their notices. Thus a public-domain
+  license (Unlicense, CC0, 0BSD) does not make the adapted code more open. MIT is the most open
+  license that agrees with the upstream terms in a simple way.
+* **Rejected options:** Unlicense, CC0, 0BSD (the upstream notice terms still apply to the
+  adapted code). GPL (less open).
+* **Affects:** `LICENSE`, `THIRD_PARTY_NOTICES.md`, `pyproject.toml`, known gap G-04.
