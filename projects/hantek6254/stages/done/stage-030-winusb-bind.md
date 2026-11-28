@@ -1,6 +1,6 @@
 # Stage 030 — bind WinUSB and probe the scope
 
-**Status:** IN PROGRESS
+**Status:** COMPLETE
 **Updated:** 2026-11-28
 **Cap:** 16 KB of plan text. 3 run log entries.
 
@@ -57,15 +57,15 @@ libusb opens the scope and that the scope answers a vendor wake and a ping.
 
 ## Acceptance criteria
 
-* [ ] Memory Integrity is on before and after the stage (I-02).
-* [ ] The Hantek packages `oem213.inf` and `oem219.inf` are gone from `pnputil /enum-drivers`, or
+* [x] Memory Integrity is on before and after the stage (I-02).
+* [x] The Hantek packages `oem213.inf` and `oem219.inf` are gone from `pnputil /enum-drivers`, or
       the user declined and the reason is in **Open questions**.
-* [ ] The scope shows service `WinUSB` and status `OK`.
-* [ ] `usbprobe.py` finds the scope and prints the endpoint addresses.
-* [ ] The vendor wake and the ping succeed. The probe prints the replies.
-* [ ] After a replug, WinUSB stays bound and the probe passes again.
-* [ ] `specifications.md` §41 holds the verified descriptors. `testing.md` lists `usbprobe`.
-* [ ] G-01 and G-02 are closed or updated. The `.llm` commit starts with `stage-030:`.
+* [x] The scope shows service `WinUSB` and status `OK`.
+* [x] `usbprobe.py` finds the scope and prints the endpoint addresses.
+* [x] The vendor wake and the ping succeed. The probe prints the replies.
+* [x] After a replug, WinUSB stays bound and the probe passes again.
+* [x] `specifications.md` §41 holds the verified descriptors. `testing.md` lists `usbprobe`.
+* [x] G-01 and G-02 are closed or updated. The `.llm` commit starts with `stage-030:`.
 
 ## New corrections
 
@@ -105,11 +105,20 @@ libusb opens the scope and that the scope answers a vendor wake and a ping.
   `usbprobe`. G-01 closed. Reference notes §80 updated with the WinUSB results.
 * Open: G-02. The Hantek packages are still in the driver store. Asked the user to run step 3.
 
+### 2026-11-28 — run 2
+
+* Step 3: the user ran both `pnputil /delete-driver ... /uninstall` commands (after Zadig, not
+  before; deviation). Check at 12:24: no `hantek6000b.inf` package in `pnputil /enum-drivers`.
+  `Hantek6000BAMD64.SYS` gone. Service key `Oscilloscope` stays (no file). Instance `...&0&1`:
+  service `WinUSB`, status OK. Instance `...&0&2` (not present) still records `oem213.inf`.
+  No 3111 event since 10:48. HVCI `Enabled` = 1.
+* Probe PASS (`probe-run3-after-delete.txt`). `uv run pytest -q`: 3 passed in 0.46 s.
+* G-02 closed. Stage complete. Scratch `stage-030/` deleted (Zadig 2.9 can be downloaded again;
+  source and SHA-256 are in run 1).
+
 ## Mandatory actions for the next run
 
-* Follow the Boot protocol in `.llm/readme.md`. Start at step 1 of the Initial plan.
-* Stages 010 and 020 must be `COMPLETE` first. The probe needs the stage 010 environment and the
-  stage 020 start-up sequence.
+* None. The stage is complete.
 
 ## Optional fixes
 

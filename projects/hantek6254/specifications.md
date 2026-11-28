@@ -137,6 +137,11 @@ hantek6254\
 * Before: the device was bound to the Hantek service `Oscilloscope`, file
   `C:\Windows\System32\drivers\Hantek6000BAMD64.SYS`. Code Integrity event 3111 blocked the
   load: "not compatible with hypervisor enforcement".
-* Driver store packages `oem213.inf` (legacy) and `oem219.inf` (universal), version 3.4.7.0,
-  Microsoft-signed, are still installed (G-02). The other port instance `...&0&2` still has the
-  Hantek binding.
+* The user removed the Hantek driver store packages `oem213.inf` and `oem219.inf` (version
+  3.4.7.0) on 2026-11-28 with `pnputil /delete-driver ... /uninstall`. `Hantek6000BAMD64.SYS`
+  is gone. The service key `Oscilloscope` stays in the registry, with no driver file. The vendor
+  copies stay in the workspace folders. The only driver package for `04B5:6CDE` is now
+  `oem220.inf` (WinUSB).
+* The other port instance `...&0&2` (not present) still records the old Hantek binding. To
+  remove the record (optional, administrator):
+  `pnputil /remove-device "USB\VID_04B5&PID_6CDE\5&242A2F40&0&2"`.
