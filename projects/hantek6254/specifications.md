@@ -25,8 +25,8 @@ Operate a Hantek 6254BD on Windows 11 with Memory Integrity on. Supply these ite
 
 ## 20. Environment, build, and execution
 
-* **Verification command:** `uv run pytest -q`. Run it in `hantek6254\`. Stage 050 result:
-  74 passed, 0.84 s test time.
+* **Verification command:** `uv run pytest -q`. Run it in `hantek6254\`. Stage 060 result:
+  100 passed, 0.63 s test time.
 * **Build command:** `uv sync`. Run it in `hantek6254\`. It makes `hantek6254\.venv`.
 * **Run command:** none. Stage 070 sets this value.
 * **Toolchain and versions:**
@@ -61,8 +61,10 @@ hantek\
 Product layout. Stage 010 made `pyproject.toml`, `uv.lock`, `.python-version`, `.gitignore`,
 `LICENSE`, `THIRD_PARTY_NOTICES.md`, `src\hantek6254\__init__.py`, and `tests\test_smoke.py`.
 Stage 040 made `src\hantek6254\usb\` and `tests\fake_usb.py`, `tests\test_transport.py`. Stage
-050 made `src\hantek6254\device\` and `tests\test_timing.py`, `tests\test_scope.py`. The other
-subpackages are planned.
+050 made `src\hantek6254\device\` and `tests\test_timing.py`, `tests\test_scope.py`. Stage 060
+made `device\calibration.py`, `src\hantek6254\acquisition\` (decode, interface, simulated
+device), and `tests\test_calibration.py`, `tests\test_decode.py`, `tests\test_simulated.py`. The
+other subpackages are planned.
 
 ```
 hantek6254\

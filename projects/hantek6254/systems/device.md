@@ -1,6 +1,6 @@
 # hantek6254 — system: device
 
-**Updated:** 2026-11-28 (stage 050)
+**Updated:** 2026-11-28 (stage 060)
 **Cap:** 40 KB.
 
 ## Files
@@ -10,10 +10,13 @@
   `max_rate()`, `capture_window()`. Pure functions.
 * `hantek6254/src/hantek6254/device/scope.py` — dataclasses `Settings`, `Trigger`, `Frame`;
   errors `SettingsError`, `CaptureError`; helpers `relay_bits()`, `adc_mux()`,
-  `gain_register()`, `calibration_midpoint()`, `start_address()`, `trigger_index()`; class
+  `gain_register()`, `start_address()`, `trigger_index()`; class
   `Scope`.
+* `hantek6254/src/hantek6254/device/calibration.py` — `Calibration`, `CalibrationError`,
+  `block_start()` (stage 060).
 * `hantek6254/src/hantek6254/device/__init__.py` — exports.
-* `hantek6254/tests/test_timing.py`, `hantek6254/tests/test_scope.py` — unit tests.
+* `hantek6254/tests/test_timing.py`, `hantek6254/tests/test_scope.py`,
+  `hantek6254/tests/test_calibration.py` — unit tests.
 * `.llm/instruments/capturecheck/capturecheck.py` — hardware check.
 
 ## Responsibility
@@ -27,8 +30,12 @@ apply a probe factor (stage 060). Position control: only the calibration midpoin
 
 * `Scope(transport=None, sleep=time.sleep, clock=time.monotonic)`. Default transport:
   `Transport()`. Context manager.
-* `open()`: `Transport.open()`, `read_calibration()`, signature check `0xFBCF` (else
-  `CaptureError`), `initialize_frontend()` (references §46). Time on the scope: about 0.3–0.4 s.
+* `open()`: `Transport.open()`, `read_calibration()`, `Calibration.from_bytes()` (a bad
+  signature or size gives `CaptureError`), `initialize_frontend()` (references §46). Time on
+  the scope: about 0.3–0.4 s. `scope.calibration` is the `Calibration` object.
+* `Calibration.from_bytes(data)` (1154 bytes, word 576 = `0xFBCF`, else `CalibrationError`),
+  `uniform(midpoint)`, `to_bytes()`, `midpoint(channel, volts_per_div, adc_inputs)` (references
+  §60), `missing()` (used words that are `0xFFFF`; the scope's table has none).
 * `Settings(ranges, coupling, rate, depth, channels)`. `ranges` are volts per division from
   `RANGES` (2 mV to 10 V). `coupling` is `"DC"` or `"AC"`. `channels` is a sorted tuple of
   0-based inputs. `depth` must be in `depths_for(lane_count(channels))`.
@@ -53,6 +60,11 @@ apply a probe factor (stage 060). Position control: only the calibration midpoin
   Later frames, and frames after a range change, are clean. The upstream delays are the same.
 * At 2 V/div the trace has an offset of about +3 codes. At 2 mV/div an open input sits about
   1 division above centre: the calibration has only one block for all ranges ≤ 0.1 V/div.
+
+## Users
+
+* `hantek6254.acquisition` (`systems/acquisition.md`) decodes frames and simulates this
+  interface.
 
 ## Depends on
 

@@ -7,7 +7,8 @@
 | System | File | Responsibility |
 |---|---|---|
 | USB transport | `systems/usb-transport.md` | Open the scope, start-up, framed commands, raw calibration read. |
-| Device | `systems/device.md` | Front end, ADC routing, sample rate, depth, edge trigger, raw frame capture. |
+| Device | `systems/device.md` | Front end, ADC routing, sample rate, depth, edge trigger, raw frame capture, calibration table. |
+| Acquisition | `systems/acquisition.md` | Raw frame to volts and time, `ScopeDevice` interface, simulated device. |
 
 <!-- Each systems/<name>.md holds:
      * Files

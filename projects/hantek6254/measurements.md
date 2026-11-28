@@ -20,3 +20,8 @@
 | 2026-11-28 | 050 | Probe compensation output, CH1 and CH2, probe ×1, DC | 0 to 2.0 V square wave, 1000 Hz. 2.02 V at 0.5 V/div, 2.00 V at 1 V/div, 2.16 V at 2 V/div (offset about +0.25 V). Clips at code 255 at 0.1 and 0.2 V/div | `scratch` sweep script, auto trigger, 500 kSa/s |
 | 2026-11-28 | 050 | Edge trigger on the compensation output, 1 V/div, 500 kSa/s | Frames 2–5: 2.000 V p-p, 999.8–1000.0 Hz, trigger index 2053–2054, 1 sample from the edge. Frame 1 after `open()`: 2.40 V (transient) | `capturecheck --signal --scale 1.0 --pp 1.8 2.2` |
 | 2026-11-28 | 050 | Verification command | 74 passed, 0.84 s test time (first cold run 15.6 s). Also 74 passed with `usb.core.find` patched to raise (I-03) | `uv run pytest -q` |
+| 2026-11-28 | 060 | Calibration used words unset | 0 of 72 (blocks 60, 96, 132, pair words 0–5, 4 channels) | `voltcheck` |
+| 2026-11-28 | 060 | Calibration midpoints (1, 2, 4 ADC inputs, block 96) | CH1 28868 28842 28837; CH2 29346 29326 29311; CH3 28622 28607 28586; CH4 28822 28824 28778. The three blocks differ by 10 or less per pair | `voltcheck` |
+| 2026-11-28 | 060 | Compensation output decoded to volts, CH1 and CH2, probe ×1, DC | 0.5 V/div: low 0.000 V, high 2.000 V (CH2 2.020 V), 999.8–1000.0 Hz. 1 V/div: 0.000 V and 2.000 V, 1000.0 Hz. 3 frames each, no clipping | `voltcheck` |
+| 2026-11-28 | 060 | `voltcheck --simulated` | PASS: 0.000 V and 2.000 V, 1000.0 Hz | `voltcheck` |
+| 2026-11-28 | 060 | Verification command | 100 passed, 0.63 s test time. Also 100 passed with `usb.core.find` patched to raise (I-03) | `uv run pytest -q` |

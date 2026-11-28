@@ -7,12 +7,12 @@
 ## Current state
 
 * **Active stage:** none.
-* **Last action:** 2026-11-28: stage 050 complete. `hantek6254.device.Scope` applies settings,
-  arms an edge trigger, and reads raw frames. Edge capture of the 2 V, 1 kHz compensation
-  output is correct. Product `c4f1b67`.
-* **Next action:** Write stage 060 (calibration decode and simulated device) from `backlog.md`.
-* **Verification:** 2026-11-28, `uv run pytest -q` in `hantek6254\`: 74 passed in 0.84 s.
-  Hardware: `usbprobe`, `transportcheck`, `capturecheck` PASS.
+* **Last action:** 2026-11-28: stage 060 complete. `Calibration` decodes the factory table,
+  `acquisition.decode()` gives volts and time, `SimulatedScope` gives the `Scope` interface.
+  The compensation output decodes to 0.000 V and 2.000 V. Product `30a979d`.
+* **Next action:** Write stage 070 (GUI shell) from `backlog.md`.
+* **Verification:** 2026-11-28, `uv run pytest -q` in `hantek6254\`: 100 passed in 0.63 s.
+  Hardware: `usbprobe`, `transportcheck`, `capturecheck`, `voltcheck` PASS.
 * **Blocked on:** nothing.
 * **Uncommitted work:** none.
 
@@ -25,6 +25,7 @@
 | stage-030-winusb-bind | Bind WinUSB and probe the scope | COMPLETE | 2026-11-28 |
 | stage-040-usb-transport | USB transport | COMPLETE | 2026-11-28 |
 | stage-050-device-capture | Device settings and raw capture | COMPLETE | 2026-11-28 |
+| stage-060-calibration-simulator | Calibration decode and simulated device | COMPLETE | 2026-11-28 |
 
 ## Key commands
 
