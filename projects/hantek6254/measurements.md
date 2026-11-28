@@ -25,3 +25,7 @@
 | 2026-11-28 | 060 | Compensation output decoded to volts, CH1 and CH2, probe ×1, DC | 0.5 V/div: low 0.000 V, high 2.000 V (CH2 2.020 V), 999.8–1000.0 Hz. 1 V/div: 0.000 V and 2.000 V, 1000.0 Hz. 3 frames each, no clipping | `voltcheck` |
 | 2026-11-28 | 060 | `voltcheck --simulated` | PASS: 0.000 V and 2.000 V, 1000.0 Hz | `voltcheck` |
 | 2026-11-28 | 060 | Verification command | 100 passed, 0.63 s test time. Also 100 passed with `usb.core.find` patched to raise (I-03) | `uv run pytest -q` |
+| 2026-11-28 | 070 | GUI frame rate, simulated device, Run, 4 ch × 4096 at 1 MSa/s | 43 frames in 2.00 s = 21.5 frames/s (cap 30/s, 5 ms poll timer) | `guishot` |
+| 2026-11-28 | 070 | GUI render after Single | 4 traces as expected: CH1 0 to 2 div square, CH2 ±1 div sine, CH3 ±0.5 div triangle, CH4 0; rising edge at time 0; x from −2.05 to +2.05 ms | `guishot`, PNG checked by eye |
+| 2026-11-28 | 070 | `uv run hantek6254` (offscreen) | Still running after 3 s (no start error) | `timeout 3` |
+| 2026-11-28 | 070 | Verification command | 107 passed, 1.29 s test time (GUI tests 1.05 s, 5 runs equal). Also 107 passed with `usb.core.find` patched to raise (I-03) | `uv run pytest -q` |

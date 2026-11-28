@@ -6,8 +6,7 @@
 
 | Planned number | Title | Why it is needed | Depends on |
 |---|---|---|---|
-| 070 | GUI shell | PyQt6 window with a pyqtgraph plot of 4 channels, run, stop, and single, on the simulated device. Sets the run command. Writes the end-user `README.md`. | 060 |
-| 080 | GUI live acquisition | Worker thread for USB I/O (I-04). Controls for volts per division, timebase, trigger source, level, and edge. Device connect and disconnect handling. | 070 |
+| 080 | GUI live acquisition | Real scope in the GUI (the worker thread exists since stage 070). Controls for volts per division, timebase, trigger source, level, and edge. Device connect and disconnect handling. | 070 |
 | 090 | Measurements, export, and replay | Peak-to-peak, mean, RMS, frequency, cursors. CSV export. Raw record save and replay (`.hk6254`). Use the upstream JSON format, so upstream sample files load (references/hantek6254bd-mac.md §54). | 080 |
 | 100 | Hardware validation | Measure gain, offset, and timing accuracy against a known signal. Record results in `measurements.md`. Closes or updates G-03. | 090 |
 | 110 | Packaging and launcher | One-click start on Windows: a desktop shortcut or a frozen executable. | 090 |

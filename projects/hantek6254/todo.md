@@ -7,12 +7,12 @@
 ## Current state
 
 * **Active stage:** none.
-* **Last action:** 2026-11-28: stage 060 complete. `Calibration` decodes the factory table,
-  `acquisition.decode()` gives volts and time, `SimulatedScope` gives the `Scope` interface.
-  The compensation output decodes to 0.000 V and 2.000 V. Product `30a979d`.
-* **Next action:** Write stage 070 (GUI shell) from `backlog.md`.
-* **Verification:** 2026-11-28, `uv run pytest -q` in `hantek6254\`: 100 passed in 0.63 s.
-  Hardware: `usbprobe`, `transportcheck`, `capturecheck`, `voltcheck` PASS.
+* **Last action:** 2026-11-28: stage 070 complete. `uv run hantek6254` opens the window with
+  Run, Stop, Single on the simulated device. The worker thread does all device I/O. End-user
+  `README.md`. Product `161d365`.
+* **Next action:** Write stage 080 (GUI live acquisition) from `backlog.md`.
+* **Verification:** 2026-11-28, `uv run pytest -q` in `hantek6254\`: 107 passed in 1.29 s.
+  Hardware: `usbprobe`, `transportcheck`, `capturecheck`, `voltcheck` PASS. `guishot` PASS.
 * **Blocked on:** nothing.
 * **Uncommitted work:** none.
 
@@ -26,6 +26,7 @@
 | stage-040-usb-transport | USB transport | COMPLETE | 2026-11-28 |
 | stage-050-device-capture | Device settings and raw capture | COMPLETE | 2026-11-28 |
 | stage-060-calibration-simulator | Calibration decode and simulated device | COMPLETE | 2026-11-28 |
+| stage-070-gui-shell | GUI shell | COMPLETE | 2026-11-28 |
 
 ## Key commands
 
@@ -33,4 +34,5 @@
 # Run them in C:\Users\greenblob\Documents\hantek\hantek6254
 uv sync
 uv run pytest -q
+uv run hantek6254
 ```
