@@ -299,8 +299,9 @@ Differences from libhantek6xx4 are in `libhantek6xx4.md` §80. Open points for t
 
 * The purpose of control read `0x15E0` (8 bytes), cmd `0x0B`, and cmd `0x1E` is unknown. Copy
   them as they are.
-* The vendor wake `0xEA` can STALL. The code ignores errno 32 or backend error `-9`. On Windows
-  WinUSB the error code can differ. Stage 040 must check this.
+* The vendor wake `0xEA` can STALL. The code ignores errno 32 or backend error `-9`. Stage 030
+  result on Windows WinUSB: the wake STALLs with errno 32 and code `-9`. The same check works.
+* Stage 030 result: on WinUSB the ping `0xB2` reply is 1 byte. The code reads byte 0 only.
 * WinUSB cannot change the configuration. `set_configuration(1)` must be skipped when the active
   configuration is 1 (the code does this).
 * Bulk reads of 65536 bytes in one call: not tested on Windows.

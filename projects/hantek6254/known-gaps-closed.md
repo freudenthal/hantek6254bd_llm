@@ -7,3 +7,4 @@
 | ID | Gap | Closed on | Closed by | How |
 |---|---|---|---|---|
 | G-04 | The product has no license file. | 2026-11-28 | stage-010 | MIT `LICENSE` added. See `decisions.md` §50. |
+| G-01 | The scope is bound to the Hantek service `Oscilloscope`. HVCI blocks that driver. | 2026-11-28 | stage-030 | Zadig 2.9 bound WinUSB. `usbprobe` PASS before and after a replug. |

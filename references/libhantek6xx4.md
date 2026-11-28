@@ -210,5 +210,6 @@ Open points:
 * Commands `0x0B`, `0x1E`, and request `0x15E0` have no known meaning.
 * The `0x09` hardware revision and the FPGA version are not read by the mac code. They can help
   diagnostics in stage 040.
-* PCB revision 105 uses other full-scale values. Read the PCB revision from the ID string and
-  record it (stage 030 or 040).
+* PCB revision 105 uses other full-scale values. Stage 030 result: our ID string has `V1.00` at
+  characters 14–18 (revision 100), but characters 20–27 hold `D1.00.M0`, not a serial. The
+  layout in §30 is not fully correct for our unit. See `specifications.md` §41.

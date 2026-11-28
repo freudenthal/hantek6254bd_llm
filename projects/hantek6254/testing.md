@@ -24,11 +24,18 @@ not part of the verification command. Record each hardware check result in `meas
 
 | Instrument | Path | Purpose |
 |---|---|---|
-
-<!-- Stage 030 adds the planned instrument `usbprobe` at `.llm/instruments/usbprobe/`. It finds
-     the scope, prints the bound driver and the USB descriptors, and does one vendor wake. -->
+| `usbprobe` | `.llm/instruments/usbprobe/usbprobe.py` | Hardware check. Finds the scope through libusb, prints the descriptors, does the vendor wake, the ping, and the `0x1580` and `0x15E0` info reads. Read only: no bulk transfer. Exit 0 = PASS. |
 
 ## 40. How to run
+
+Hardware check, from the workspace root, with the scope connected:
+
+```
+cd C:\Users\greenblob\Documents\hantek
+uv run --project hantek6254 python .llm\instruments\usbprobe\usbprobe.py
+```
+
+Unit tests:
 
 ```
 cd C:\Users\greenblob\Documents\hantek\hantek6254

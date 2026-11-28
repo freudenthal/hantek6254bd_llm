@@ -42,7 +42,8 @@ Operate a Hantek 6254BD on Windows 11 with Memory Integrity on. Supply these ite
     1.0.30.1, numpy 2.5.5, PyQt6 6.12.1, pyqtgraph 0.14.0. Development: pytest 9.2.0.
   * `libusb-package` supplies `libusb-1.0.dll` for Windows. Verified by
     `tests/test_smoke.py::test_libusb_backend_loads`.
-  * Zadig binds WinUSB to the scope. The user runs it with administrator rights. See stage 030.
+  * Zadig 2.9 bound WinUSB to the scope on 2026-11-28. The user runs it with administrator rights.
+  If the scope goes to a new USB port, run Zadig again for that port.
 
 ## 30. Directory layout
 
@@ -79,12 +80,24 @@ hantek6254\
 
 ### 41. USB device
 
-* VID `04B5`, PID `6CDE`. Product name in Windows: `Hantek6000B`.
-* Device instance seen on 2026-11-28: `USB\VID_04B5&PID_6CDE\5&242A2F40&0&2`.
+* VID `04B5`, PID `6CDE`. Product name in Windows: `Hantek6000B` with the Hantek driver,
+  `DSO Device` with WinUSB.
+* Device instances: `USB\VID_04B5&PID_6CDE\5&242A2F40&0&1` (in use, WinUSB) and `...&0&2`
+  (another port, old Hantek binding, not present). The device has no serial string, so Windows
+  makes one instance per port.
 * Needs a USB 2.0 high-speed link. Control request `0xB2` returns byte 0 = 1 on a high-speed
   link.
-* Configuration 1, interface 0. Bulk OUT endpoint `0x02`, bulk IN endpoint `0x86`. Both
-  upstream projects agree. Stage 030 reads the descriptors of our scope to confirm.
+* Descriptors, read by `usbprobe` on 2026-11-28: bcdUSB `0200`, device class `00`,
+  bMaxPacketSize0 64, bcdDevice `0000`, 1 configuration. Manufacturer string `'ODM   '`, product
+  string `'DSO Device '`, no serial string. Configuration 1: 1 interface, bmAttributes `A0`,
+  MaxPower 500 mA. Interface 0 alt 0: class `FF/00/00`, 2 endpoints. Bulk OUT `0x02` and bulk IN
+  `0x86`, wMaxPacketSize 512 each. Link speed: high speed.
+* WinUSB results (stage 030): the vendor wake `0xEA` STALLs with errno 32, libusb code `-9`, the
+  same as upstream. The ping `0xB2` reply is 1 byte (`01`), not 10.
+* ID string (`0xA2`/`0x1580`) of our unit: fields separated by `FF`: `DSO`, `6000`, `V1.00`,
+  `D1.00`, `M003C00364D102812022121220221212T001`. The `V1.00` field is at characters 14–18.
+  The libhantek6xx4 serial position (characters 20–27) holds `D1.00.M0`, not a serial number.
+  The `0x15E0` reply: `00 00 A5 03 FF FF AB AB`.
 * Vendor control requests: `0xEA` wake (OUT, can STALL), `0xB3` begin command (OUT, 10 bytes),
   `0xB2` ready and link check (IN, 10 bytes), `0xA2` info read (IN; wValue `0x1580` ID string
   71 bytes, `0x15E0` 8 bytes, `0x1600` calibration 1154 bytes), `0xF1` bitstream flash read (IN,
@@ -111,12 +124,19 @@ hantek6254\
   with 2 channels, 250 MSa/s and 16384 points with 4 channels. Source: hantek6254bd-mac
   README.
 * PCB revision 105 needs other ADC full-scale values (libhantek6xx4). The revision is in the ID
-  string, characters 14–18. ASSUMPTION: our unit is not revision 105. Stage 030 or 040 reads it.
+  string, characters 14–18. Our unit reads `V1.00`, so revision 100 with the libhantek6xx4
+  parse. ASSUMPTION: the `V1.00` field is the PCB revision. The rest of the ID string does not
+  match the libhantek6xx4 layout (see §41).
 
-### 43. Windows driver state on 2026-11-28
+### 43. Windows driver state
 
-* The device is bound to the Hantek service `Oscilloscope`, file
-  `C:\Windows\System32\drivers\Hantek6000BAMD64.SYS`.
-* Code Integrity event 3111 blocks the load: "not compatible with hypervisor enforcement".
-* Driver store packages: `oem213.inf` (legacy) and `oem219.inf` (universal). Both are
-  version 3.4.7.0.
+* Since 2026-11-28 10:48 (stage 030): instance `...&0&1` is bound to service `WinUSB` through
+  `oem220.inf` (Zadig 2.9, provider libwdi, version 6.1.7600.16385, libwdi self-signed
+  catalog). Status OK. Device class `USBDevice`. The binding stayed after a replug on the same
+  port. Memory Integrity stays on. No Code Integrity event 3111 after the bind.
+* Before: the device was bound to the Hantek service `Oscilloscope`, file
+  `C:\Windows\System32\drivers\Hantek6000BAMD64.SYS`. Code Integrity event 3111 blocked the
+  load: "not compatible with hypervisor enforcement".
+* Driver store packages `oem213.inf` (legacy) and `oem219.inf` (universal), version 3.4.7.0,
+  Microsoft-signed, are still installed (G-02). The other port instance `...&0&2` still has the
+  Hantek binding.
