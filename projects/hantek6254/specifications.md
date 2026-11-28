@@ -25,8 +25,8 @@ Operate a Hantek 6254BD on Windows 11 with Memory Integrity on. Supply these ite
 
 ## 20. Environment, build, and execution
 
-* **Verification command:** `uv run pytest -q`. Run it in `hantek6254\`. Stage 040 result:
-  24 passed, 0.49 s test time, 0.98 s wall time.
+* **Verification command:** `uv run pytest -q`. Run it in `hantek6254\`. Stage 050 result:
+  74 passed, 0.84 s test time.
 * **Build command:** `uv sync`. Run it in `hantek6254\`. It makes `hantek6254\.venv`.
 * **Run command:** none. Stage 070 sets this value.
 * **Toolchain and versions:**
@@ -60,8 +60,9 @@ hantek\
 
 Product layout. Stage 010 made `pyproject.toml`, `uv.lock`, `.python-version`, `.gitignore`,
 `LICENSE`, `THIRD_PARTY_NOTICES.md`, `src\hantek6254\__init__.py`, and `tests\test_smoke.py`.
-Stage 040 made `src\hantek6254\usb\` and `tests\fake_usb.py`, `tests\test_transport.py`. The
-other subpackages are planned.
+Stage 040 made `src\hantek6254\usb\` and `tests\fake_usb.py`, `tests\test_transport.py`. Stage
+050 made `src\hantek6254\device\` and `tests\test_timing.py`, `tests\test_scope.py`. The other
+subpackages are planned.
 
 ```
 hantek6254\
@@ -126,6 +127,9 @@ hantek6254\
 * Base sample clock 125 MHz. The HMCAD1511 interleaves to 1 GSa/s in total.
 * Sample memory: 65536 bytes. Depth per channel: 4096 to 65536, with depth × lanes ≤ 65536.
 * Samples: unsigned 8-bit. 25 codes per division. Code 128 is the centre.
+* Probe compensation output of this unit: 0 to 2.0 V square wave, 1000 Hz (stage 050). The
+  upstream SAMPLE output reads about 0.2 V. ASSUMPTION: the 2.0 V amplitude is not a reference
+  (G-03).
 * Upstream tested maxima: 1 GSa/s and 65536 points with 1 channel, 500 MSa/s and 32768 points
   with 2 channels, 250 MSa/s and 16384 points with 4 channels. Source: hantek6254bd-mac
   README.

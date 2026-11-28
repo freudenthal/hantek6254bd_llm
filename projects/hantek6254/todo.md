@@ -6,13 +6,13 @@
 
 ## Current state
 
-* **Active stage:** none — between stages. The next stage is 050 (not written yet).
-* **Last action:** 2026-11-28: stage 040 complete. `hantek6254.usb.Transport` opens the scope,
-  runs the start-up, and reads the calibration. Product `633d23c`.
-* **Next action:** Write the stage 050 file from `backlog.md` (device settings and raw capture).
-  Use `templates/` and references §40–§53. Then start it.
-* **Verification:** 2026-11-28, `uv run pytest -q` in `hantek6254\`: 24 passed in 0.49 s.
-  Hardware: `usbprobe` and `transportcheck` PASS.
+* **Active stage:** none.
+* **Last action:** 2026-11-28: stage 050 complete. `hantek6254.device.Scope` applies settings,
+  arms an edge trigger, and reads raw frames. Edge capture of the 2 V, 1 kHz compensation
+  output is correct. Product `c4f1b67`.
+* **Next action:** Write stage 060 (calibration decode and simulated device) from `backlog.md`.
+* **Verification:** 2026-11-28, `uv run pytest -q` in `hantek6254\`: 74 passed in 0.84 s.
+  Hardware: `usbprobe`, `transportcheck`, `capturecheck` PASS.
 * **Blocked on:** nothing.
 * **Uncommitted work:** none.
 
@@ -24,6 +24,7 @@
 | stage-020-protocol-references | Protocol references | COMPLETE | 2026-11-28 |
 | stage-030-winusb-bind | Bind WinUSB and probe the scope | COMPLETE | 2026-11-28 |
 | stage-040-usb-transport | USB transport | COMPLETE | 2026-11-28 |
+| stage-050-device-capture | Device settings and raw capture | COMPLETE | 2026-11-28 |
 
 ## Key commands
 

@@ -13,3 +13,10 @@
 | 2026-11-28 | 040 | Calibration table content | 144 of 576 words set: words 60–71, 96–107, 132–143 of each channel. The other 432 are `0xFFFF`. Matches references/hantek6254bd-mac.md §60 | `transportcheck`, Python decode |
 | 2026-11-28 | 040 | Reset reply bytes 0–1 (FPGA version per libhantek6xx4) | `0xE005`. The 512-byte reply repeats `05 E0` | `transportcheck` |
 | 2026-11-28 | 040 | Verification command | 24 passed, 0.49 s test time, 0.98 s wall time | `uv run pytest -q` |
+| 2026-11-28 | 050 | `Scope.open()` with front-end init | 395 ms, 407 ms, 297 ms (3 runs) | `capturecheck`, `time.perf_counter` |
+| 2026-11-28 | 050 | Auto capture time at 1 MSa/s (arm to frame) | About 45 ms for depths up to 32768; 103 ms for 65536 × 1 channel | `capturecheck` |
+| 2026-11-28 | 050 | Auto captures in 1, 2, 3, 4 channel modes | Shape right, second `read_frozen()` gives the same bytes, smallest and largest depth | `capturecheck` |
+| 2026-11-28 | 050 | Open input, code mean | 128 at 0.1 V/div and above (sd < 1 code); 132–134 at 10 mV/div; 151–161 at 2 mV/div (sd 2.5–3.0) | `capturecheck` |
+| 2026-11-28 | 050 | Probe compensation output, CH1 and CH2, probe ×1, DC | 0 to 2.0 V square wave, 1000 Hz. 2.02 V at 0.5 V/div, 2.00 V at 1 V/div, 2.16 V at 2 V/div (offset about +0.25 V). Clips at code 255 at 0.1 and 0.2 V/div | `scratch` sweep script, auto trigger, 500 kSa/s |
+| 2026-11-28 | 050 | Edge trigger on the compensation output, 1 V/div, 500 kSa/s | Frames 2–5: 2.000 V p-p, 999.8–1000.0 Hz, trigger index 2053–2054, 1 sample from the edge. Frame 1 after `open()`: 2.40 V (transient) | `capturecheck --signal --scale 1.0 --pp 1.8 2.2` |
+| 2026-11-28 | 050 | Verification command | 74 passed, 0.84 s test time (first cold run 15.6 s). Also 74 passed with `usb.core.find` patched to raise (I-03) | `uv run pytest -q` |
