@@ -19,11 +19,15 @@ not part of the verification command. Record each hardware check result in `meas
 | `tests/test_smoke.py::test_version` | The package imports and has version 0.1.0. | Verification command |
 | `tests/test_smoke.py::test_libusb_backend_loads` | pyusb imports and `libusb-1.0.dll` from `libusb_package` loads. | Verification command |
 | `tests/test_smoke.py::test_gui_libraries_import` | PyQt6 and pyqtgraph import. | Verification command |
+| `tests/test_transport.py::test_startup_order_matches_reference` | The start-up transfers and SPI delays match references/hantek6254bd-mac.md §30, in order. | Verification command |
+| `tests/test_transport.py` (error tests) | Missing device → `DeviceNotFound`; claim failure or libusb `-3`/`-6`/`-12` → `DeviceAccessError`; ping byte 0 ≠ 1 → `LinkSpeedError`; disconnect `-4` → `DeviceNotFound`; other → `TransportError`. The transport is closed after a failed open. | Verification command |
+| `tests/test_transport.py` (other tests) | Find by VID/PID with the given backend, configuration only when not 1, context manager, kept replies, calibration read of 1154 bytes, short reply error. 21 tests in the file. | Verification command |
 
 ## 30. Instruments
 
 | Instrument | Path | Purpose |
 |---|---|---|
+| `transportcheck` | `.llm/instruments/transportcheck/transportcheck.py` | Hardware check of the product `Transport`. Open and start-up time, ID string, FPGA version, 3 calibration reads (2 in one session, 1 after reopen) compared, signature check. Saves `scratch/transportcheck/calibration.bin`. Exit 0 = PASS. |
 | `usbprobe` | `.llm/instruments/usbprobe/usbprobe.py` | Hardware check. Finds the scope through libusb, prints the descriptors, does the vendor wake, the ping, and the `0x1580` and `0x15E0` info reads. Read only: no bulk transfer. Exit 0 = PASS. |
 
 ## 40. How to run
@@ -33,6 +37,7 @@ Hardware check, from the workspace root, with the scope connected:
 ```
 cd C:\Users\greenblob\Documents\hantek
 uv run --project hantek6254 python .llm\instruments\usbprobe\usbprobe.py
+uv run --project hantek6254 python .llm\instruments\transportcheck\transportcheck.py
 ```
 
 Unit tests:

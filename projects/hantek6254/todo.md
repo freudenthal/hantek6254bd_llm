@@ -6,12 +6,13 @@
 
 ## Current state
 
-* **Active stage:** none — between stages. The next stage is stage-040-usb-transport.
-* **Last action:** 2026-11-28: stage 030 complete. WinUSB bound with Zadig 2.9, Memory Integrity
-  on. Hantek packages removed. `usbprobe` PASS before and after a replug.
-* **Next action:** Start stage 040 (USB transport in the product).
-* **Verification:** 2026-11-28, `uv run pytest -q` in `hantek6254\`: 3 passed in 0.46 s.
-  Hardware: `usbprobe` PASS.
+* **Active stage:** none — between stages. The next stage is 050 (not written yet).
+* **Last action:** 2026-11-28: stage 040 complete. `hantek6254.usb.Transport` opens the scope,
+  runs the start-up, and reads the calibration. Product `633d23c`.
+* **Next action:** Write the stage 050 file from `backlog.md` (device settings and raw capture).
+  Use `templates/` and references §40–§53. Then start it.
+* **Verification:** 2026-11-28, `uv run pytest -q` in `hantek6254\`: 24 passed in 0.49 s.
+  Hardware: `usbprobe` and `transportcheck` PASS.
 * **Blocked on:** nothing.
 * **Uncommitted work:** none.
 
@@ -22,7 +23,7 @@
 | stage-010-product-skeleton | Product skeleton | COMPLETE | 2026-11-28 |
 | stage-020-protocol-references | Protocol references | COMPLETE | 2026-11-28 |
 | stage-030-winusb-bind | Bind WinUSB and probe the scope | COMPLETE | 2026-11-28 |
-| stage-040-usb-transport | USB transport | NOT STARTED | 2026-11-28 |
+| stage-040-usb-transport | USB transport | COMPLETE | 2026-11-28 |
 
 ## Key commands
 

@@ -25,8 +25,8 @@ Operate a Hantek 6254BD on Windows 11 with Memory Integrity on. Supply these ite
 
 ## 20. Environment, build, and execution
 
-* **Verification command:** `uv run pytest -q`. Run it in `hantek6254\`. Stage 010 result:
-  3 passed, 0.8 s test time, 1.7 s to 2.4 s wall time.
+* **Verification command:** `uv run pytest -q`. Run it in `hantek6254\`. Stage 040 result:
+  24 passed, 0.49 s test time, 0.98 s wall time.
 * **Build command:** `uv sync`. Run it in `hantek6254\`. It makes `hantek6254\.venv`.
 * **Run command:** none. Stage 070 sets this value.
 * **Toolchain and versions:**
@@ -60,7 +60,8 @@ hantek\
 
 Product layout. Stage 010 made `pyproject.toml`, `uv.lock`, `.python-version`, `.gitignore`,
 `LICENSE`, `THIRD_PARTY_NOTICES.md`, `src\hantek6254\__init__.py`, and `tests\test_smoke.py`.
-The subpackages are planned.
+Stage 040 made `src\hantek6254\usb\` and `tests\fake_usb.py`, `tests\test_transport.py`. The
+other subpackages are planned.
 
 ```
 hantek6254\
@@ -98,6 +99,11 @@ hantek6254\
   `D1.00`, `M003C00364D102812022121220221212T001`. The `V1.00` field is at characters 14–18.
   The libhantek6xx4 serial position (characters 20–27) holds `D1.00.M0`, not a serial number.
   The `0x15E0` reply: `00 00 A5 03 FF FF AB AB`.
+* Stage 040 verified the full start-up (references §30, steps 1–10) on this scope: three resets,
+  the 512-byte reset reply (repeats `05 E0`, so FPGA version `0xE005` if libhantek6xx4 is right),
+  the 5 SPI wake writes (accepted), and the 1154-byte calibration read (same bytes on 3 reads).
+  Open and start-up take 42.6 ms. Only the calibration blocks that §60 names are set; the other
+  words are `0xFFFF`.
 * Vendor control requests: `0xEA` wake (OUT, can STALL), `0xB3` begin command (OUT, 10 bytes),
   `0xB2` ready and link check (IN, 10 bytes), `0xA2` info read (IN; wValue `0x1580` ID string
   71 bytes, `0x15E0` 8 bytes, `0x1600` calibration 1154 bytes), `0xF1` bitstream flash read (IN,

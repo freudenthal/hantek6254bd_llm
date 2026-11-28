@@ -6,6 +6,7 @@
 
 | System | File | Responsibility |
 |---|---|---|
+| USB transport | `systems/usb-transport.md` | Open the scope, start-up, framed commands, raw calibration read. |
 
 <!-- Each systems/<name>.md holds:
      * Files
