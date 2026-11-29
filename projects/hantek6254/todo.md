@@ -7,11 +7,12 @@
 ## Current state
 
 * **Active stage:** none.
-* **Last action:** 2026-11-28: stage 107 complete. 4-input fine gain codes by channel and ADC
-  input; ADC power-down in the route; unused channel in lane 4. G-09 and G-10 closed (CH1–CH4
-  matched and checked); G-11 new (CH3 trigger tail).
-* **Next action:** The user chooses the next stage from `backlog.md` (110 packaging).
-* **Verification:** 2026-11-28, `uv run pytest -q` in `hantek6254\`: 239 passed in 5.95 s.
+* **Last action:** 2026-11-28: stage 110 complete. `hantek6254-gui.exe` (no console),
+  `--install-shortcut` / `--remove-shortcut`, icon, log file and error box. Shortcuts are
+  installed on this PC. Before: stage 107 (4-input gain match, G-09, G-10 closed, G-11 new).
+* **Next action:** The user chooses: backlog 120 (signal generator), or a DC check with a
+  multimeter for the absolute gain (not in the backlog yet).
+* **Verification:** 2026-11-28, `uv run pytest -q` in `hantek6254\`: 248 passed in 6.01 s.
   Hardware: `accuracy` with the match, `--signal 1,2` all PASS; `--signal 3,4` all PASS
   except 3 marginal trigger cases (G-11). `guilive` step 7 frame rate is still not verified (stage 100).
 * **Blocked on:** nothing.
@@ -34,6 +35,7 @@
 | stage-105-accuracy-corrections | Accuracy corrections | COMPLETE | 2026-11-28 |
 | stage-106-gain-match | Gain match per data stream | COMPLETE | 2026-11-28 |
 | stage-107-four-input-gain-match | Gain match for 4 ADC inputs | COMPLETE | 2026-11-28 |
+| stage-110-launcher | Launcher | COMPLETE | 2026-11-28 |
 
 ## Key commands
 

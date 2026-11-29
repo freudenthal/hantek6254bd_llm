@@ -1,6 +1,6 @@
 # hantek6254 — system: GUI
 
-**Updated:** 2026-11-28 (stage 090)
+**Updated:** 2026-11-28 (stage 110)
 **Cap:** 40 KB.
 
 ## Files
@@ -16,8 +16,13 @@
 * `hantek6254/src/hantek6254/gui/window.py` — `MainWindow`, `Capture`, `DEFAULT_SETTINGS`,
   `DEFAULT_TRIGGER`, `DEFAULT_LEVEL`, `COLUMNS`, `MEASURE_INTERVAL_S`.
 * `hantek6254/src/hantek6254/gui/app.py` — `main(argv)`. Script entry `hantek6254` in
-  `pyproject.toml`.
-* `hantek6254/tests/test_gui.py`, `hantek6254/tests/test_controls.py`.
+  `pyproject.toml`. Stage 110: `gui_main(argv)` (GUI entry `hantek6254-gui`, no console),
+  `shortcut_command()`.
+* `hantek6254/src/hantek6254/gui/launcher.py` (stage 110) — `draw_icon()`, `app_icon()`,
+  `write_icon()`, `setup_log()`, `report_error()`, `set_app_id()`, `install_shortcuts()`,
+  `remove_shortcuts()`, `gui_executable()`.
+* `hantek6254/tests/test_gui.py`, `hantek6254/tests/test_controls.py`,
+  `hantek6254/tests/test_launcher.py`.
 * `hantek6254/README.md` — end-user documentation.
 * `.llm/instruments/guishot/guishot.py` — offscreen render and frame rate, simulated device.
 * `.llm/instruments/guilive/guilive.py` — offscreen window checks on the real scope.
@@ -97,6 +102,15 @@ missing or lost scope and connect again.
   message.
 * `main(argv)`: the real `Scope` (title "Hantek 6254BD — USB"), or `--simulated`; optional
   record path. Window 1400 × 760, `WA_DeleteOnClose`. Side panel 380 px.
+* Stage 110: `main()` sets the application icon (`launcher.app_icon()`, a yellow square wave
+  on a dark screen, 16–256 px). `--install-shortcut` writes
+  `%LOCALAPPDATA%\hantek6254\hantek6254.ico` and makes `Hantek 6254BD.lnk` on the desktop and
+  in the Start menu Programs folder (PowerShell `WScript.Shell`; the paths go in environment
+  variables) with target `.venv\Scripts\hantek6254-gui.exe` and working folder the user's
+  home. `--remove-shortcut` deletes them. `gui_main()` logs start and exit to
+  `%LOCALAPPDATA%\hantek6254\hantek6254.log` (256 KB, 1 backup), sets the task bar ID
+  `hantek6254.app`, and sends an exception at start or in a Qt slot (`sys.excepthook`) to the
+  log and a message box.
 
 ## Notes
 

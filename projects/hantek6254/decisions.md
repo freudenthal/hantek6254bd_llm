@@ -162,3 +162,20 @@
   by ≤ 8 steps once the route state is fixed). Codes per coarse gain (the mean of 0.5 and
   1 V/div leaves ≤ 0.17 %).
 * **Affects:** `device/calibration.py`, `device/scope.py`, known gap G-09 (closed), G-10.
+
+## 110. Launcher: GUI entry point and shortcut, no frozen executable
+
+* **Date:** 2026-11-28
+* **Decision:** A GUI entry point `hantek6254-gui` (uv makes a windowless `.exe` in `.venv`)
+  and `hantek6254 --install-shortcut`, which makes a desktop and Start menu shortcut to it
+  with an icon that Qt draws and writes as `.ico`. Start errors go to a log file and a
+  message box.
+* **Why:** It needs no new package and no download, it starts the same code as
+  `uv run hantek6254`, and `uv sync` keeps it current (the project is installed editable).
+  Tested on this PC: the shortcut starts the window with no console, and the user confirmed
+  the icon and a live trace.
+* **Rejected options:** PyInstaller or another frozen executable (a new download, a large
+  output, and antivirus false positives are common; it must be built again after each
+  change). Shortcut to `uvw run` (a sync at each start, slower). An installer (MSIX, Inno
+  Setup: extra tools).
+* **Affects:** `pyproject.toml`, `gui/app.py`, `gui/launcher.py`, README.
