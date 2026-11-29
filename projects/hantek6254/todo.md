@@ -10,9 +10,8 @@
 * **Last action:** 2026-11-28: stage 105 complete. Amplitude table (EEPROM `0x1B00`) with
   cmd `0x1E` stream gains; zero trim with `hantek6254 --zero-cal`. G-05 closed; G-06
   narrowed; G-08 new.
-* **Next action:** The user runs `uv run hantek6254 --zero-cal` with all inputs open (CH1,
-  CH2 are not trimmed yet). Then the user chooses the next stage from `backlog.md` (106 gain
-  match, or 110 packaging).
+* **Next action:** The user chooses the next stage from `backlog.md` (106 gain match, or 110
+  packaging). The zero trim of all four channels is saved (user run, `accuracy zero` PASS).
 * **Verification:** 2026-11-28, `uv run pytest -q` in `hantek6254\`: 215 passed in 3.66 s.
   Hardware: `accuracy` with the trim (known FAILs G-06, G-08). `guilive` step 7 frame rate is
   still not verified (stage 100).

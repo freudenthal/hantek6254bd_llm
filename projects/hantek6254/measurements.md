@@ -70,3 +70,5 @@
 | 2026-11-28 | 105 | Zero with the trim, CH3 and CH4, 1 MSa/s to 1 GSa/s | 20 mV/div and above: −0.15 to +0.27 code (PASS 0.5). 2–10 mV/div: −1.81 to +2.68 codes (one point over 2.5) | `accuracy zero --trim` |
 | 2026-11-28 | 105 | Stage 100 sweeps with the trim and the table | Gain unchanged (0.5–10 V/div PASS, CH2/CH1 +0.35 to +0.54 %). Offset CH3, CH4 ≤ 0.6 code except 2 mV/div (2.94). Interleave 500 MSa/s spread 1.8, 1 GSa/s 1.45 (FAIL, G-06). Trigger: one case +1.02 (4 lanes, 125 MSa/s); 1 GSa/s falling −3.45 to −1.65 (no limit) | `accuracy` |
 | 2026-11-28 | 105 | Verification command | 215 passed in 3.66 s. Also passed with `usb.core.find` patched to raise (I-03) | `uv run pytest -q` |
+| 2026-11-28 | 105 | `hantek6254 --zero-cal` by the user, all four inputs open | 138 trim entries saved. Last error ≤ 0.24 code except 2 mV/div at 250 MSa/s (0.78) | `--zero-cal` |
+| 2026-11-28 | 105 | Zero with the user trim, CH1–CH4 open, 1 MSa/s to 1 GSa/s | PASS. 20 mV/div and above: −0.09 to +0.21 code. 2–10 mV/div: −2.01 to +0.58 code (0.16 mV) | `accuracy zero --open --trim` |
