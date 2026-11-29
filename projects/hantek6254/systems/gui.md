@@ -1,6 +1,6 @@
 # hantek6254 — system: GUI
 
-**Updated:** 2026-11-28 (stage 115)
+**Updated:** 2026-11-29 (stage 125)
 **Cap:** 40 KB.
 
 ## Files
@@ -14,6 +14,9 @@
 * `hantek6254/src/hantek6254/gui/view.py` (stage 115) — `window_range()`, `view_limits()`,
   `zoom_factor()`, `is_window()`, `tick_step()`, `format_tick()`, `view_ticks()`,
   `axis_label()`, `MIN_SAMPLES` (20).
+* `hantek6254/src/hantek6254/gui/generator_panel.py` (stage 125) — `GeneratorPanel`,
+  `FrequencyBox`, `parse_frequency()`, `format_frequency()`, `step_125()`, `WAVE_NAMES`,
+  `FREQUENCY_MIN` (0.001 Hz), `DEFAULT`.
 * `hantek6254/src/hantek6254/gui/cursors.py` — `Cursors` (group box and plot lines), modes
   `OFF`, `TIME`, `VOLTAGE`.
 * `hantek6254/src/hantek6254/gui/window.py` — `MainWindow`, `Capture`, `DEFAULT_SETTINGS`,
@@ -25,10 +28,12 @@
   `write_icon()`, `setup_log()`, `report_error()`, `set_app_id()`, `install_shortcuts()`,
   `remove_shortcuts()`, `gui_executable()`.
 * `hantek6254/tests/test_gui.py`, `hantek6254/tests/test_controls.py`,
-  `hantek6254/tests/test_launcher.py`, `hantek6254/tests/test_zoom.py`.
+  `hantek6254/tests/test_launcher.py`, `hantek6254/tests/test_zoom.py`,
+  `hantek6254/tests/test_generator_panel.py`.
 * `hantek6254/README.md` — end-user documentation.
 * `.llm/instruments/guishot/guishot.py` — offscreen render and frame rate, simulated device.
 * `.llm/instruments/guilive/guilive.py` — offscreen window checks on the real scope.
+* `.llm/instruments/genpanel/genpanel.py` — generator panel on the real scope (stage 125).
 
 ## Responsibility
 
@@ -41,7 +46,8 @@ missing or lost scope and connect again.
 * `MainWindow` makes a `QThread` and an `AcquisitionWorker` (no parent), and moves the worker
   to the thread. `thread.started` → `worker.open_device`.
 * GUI → worker, queued: `request_run` → `run`, `request_single` → `single`, `request_stop` →
-  `stop`, `request_configure(Settings, Trigger, probes)` → `configure`. Shut-down:
+  `stop`, `request_configure(Settings, Trigger, probes)` → `configure`,
+  `request_generator(GeneratorSettings)` → `set_generator` (stage 125). Shut-down:
   `QMetaObject.invokeMethod(worker, "shutdown", BlockingQueuedConnection)`, then
   `thread.quit()` and `thread.wait(3000)`. `closeEvent` calls `shutdown()`.
 * Worker → GUI: `opened(rate)`, `closed(message)`, `configured(rate)`,
@@ -56,6 +62,12 @@ missing or lost scope and connect again.
   exception → `failed`, stop. In Auto mode, no frame in `AUTO_TIMEOUT_S` (2 s) + 3 × record
   time → `CaptureError`.
 * After a reconnect the state is Stopped. The settings stay.
+* Generator (stage 125): `AcquisitionWorker(generator=...)` keeps the panel settings. Each
+  `open_device()` (start and reconnect) sends them after `apply()`, so the panel default
+  (off) switches off an output that an earlier session left on. `set_generator()` with no
+  device only keeps the settings; with a device it sends them (errors → `_handle()`) and
+  arms again at the next tick (as `configure`). `shutdown()` sends the settings with
+  `enabled=False` before the close, if the output is on (errors ignored).
 
 ## Inputs and outputs
 
@@ -97,6 +109,17 @@ missing or lost scope and connect again.
   at most 10 per view), decimals from the step, and `Time (<tdiv>/div, zoom ×F, <step>/tick)`. Level line = level / scale + position of the source; bounds = the screen part of
   ±5 div around the position.
 * Legend `CHn <V>/div` and `+x.x div` if the position is not 0.
+* Generator row (stage 125), under the measurement table: `GeneratorPanel(settings=DEFAULT)`,
+  a `QWidget` with one `QHBoxLayout`: Wave (Sine, Square, Ramp, DC), Frequency
+  (`FrequencyBox`: SI text, `parse_frequency()` reads `2.5k`, `1 MHz`, `250 m`; m = milli,
+  M = mega; 0.001 Hz–25 MHz, 3 decimals; `stepBy()` = `step_125()`), Amplitude in Vpp
+  (0–7, settings hold Vpp / 2), Offset ("DC level" for DC), Duty % (1–99, Square and Ramp
+  only), button "Output off" / "Output on" (green). Frequency and amplitude are off for DC.
+  All boxes: no keyboard tracking. `_refresh()` sets the amplitude maximum to
+  2 × (3.5 − |offset|) first, then the offset range ±(3.5 − Vpp / 2) (±3.5 for DC), so the
+  panel cannot make invalid settings; from DC with a large offset, the amplitude becomes
+  smaller. `changed(GeneratorSettings)` only when the settings differ from the last sent.
+  Defaults: sine 1 kHz, 2 Vpp, 0 V, 50 %, off. The values are not saved between runs.
 * Measurement table under the plot: rows CH1–CH4 (rows of off channels hidden), columns Vpp,
   Max, Min, Mean, RMS, Freq, Period, and "Clipped". `format_si()` with 4 digits. Resolution
   for the frequency: 2 codes. While Running: at most every 0.25 s; at once in Single, at Stop,

@@ -2,7 +2,7 @@
 
 **Role:** recorded numbers. Append only. This is the result store for analysis work.
 **Cap:** 40 KB. Shard by stage range when this file passes the cap.
-**Updated:** 2026-11-28
+**Updated:** 2026-11-29
 
 | Date | Stage | What was measured | Value | Method |
 |---|---|---|---|---|
@@ -106,3 +106,6 @@
 | 2026-11-28 | 115 | Mouse zoom on the scope (user) | CH1, 50 ns/div, depth 65536 (1 GSa/s): full record ±33 µs visible, scroll, zoom on the edge, reset, Run with zoom, level line drag. The user confirmed all OK | `uv run hantek6254` |
 | 2026-11-28 | 110 | Start from the desktop shortcut | Process `pythonw` (no console), window "Hantek 6254BD — USB" after < 6 s, 115 MB. Log: start and "Exit 0" after a close. The user confirmed the icon and a live trace | PowerShell `Start-Process` of the `.lnk` |
 | 2026-11-28 | 107 | Verification command | 239 passed in 5.95 s. Also passed with `usb.core.find` patched to find no device (I-03) | `uv run pytest -q` |
+| 2026-11-29 | 125 | Verification command | 301 passed in 8.24 s (276 + 25 in `test_generator_panel.py`). Also 301 passed with `usb.core.find` finding no device (I-03). I-01 grep: no match | `uv run pytest -q` |
+| 2026-11-29 | 125 | Generator panel, Gen Out on CH1, offscreen window | 8 of 8 PASS. Output left on (1.960 Vpp) → off at window open (0.040 Vpp); sine 1 kHz 2 Vpp: 1000.298 Hz, 1.921 Vpp (−3.9 %); square 10 kHz 25 %: 10000.68 Hz, high part 0.239; DC 1 V: +1.040 V (+4.0 %); step to 2 kHz during Run: 22.5 frames/s, no error, 2000.256 Hz; after close 0.040 Vpp | `genpanel` |
+| 2026-11-29 | 125 | Generator panel in the real app (user) | Output on/off, values during Run, output off at close. The user confirmed all OK | `uv run hantek6254` |

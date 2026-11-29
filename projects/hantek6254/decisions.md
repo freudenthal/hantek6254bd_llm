@@ -216,3 +216,20 @@
   later with a multimeter). Noise waves, burst, sweep, AM/FM, arbitrary waves (not needed
   now; §60 records the commands). Switching the output off in `open()`.
 * **Affects:** `device/generator.py`, `device/scope.py`, `acquisition/`, README, G-12.
+
+## 140. Generator panel: one row, the window state wins, off at close
+
+* **Date:** 2026-11-29
+* **Decision:** The generator controls are one row under the measurement table. Amplitude is
+  in Vpp. Frequency is SI text with 1-2-5 steps. The amplitude and offset ranges limit each
+  other. The worker sends the panel settings at each open (start and reconnect) and switches
+  the output off at shut-down.
+* **Why:** A group in the side panel fell below the 760 px window (it needed a scroll bar
+  and hid the Output state). Vpp is what generators and the measurement table show. The
+  output keeps its state between sessions (§130), so without a send at open the panel could
+  show "off" while the output is on. An output left on after the window closes can drive a
+  circuit that the user no longer watches.
+* **Rejected options:** A side panel group in a scroll area (first try in this stage). Read
+  the output state from the scope (no command known). Keep the output on at close (the
+  Python API still does this).
+* **Affects:** `gui/generator_panel.py`, `gui/worker.py`, `gui/window.py`, README.

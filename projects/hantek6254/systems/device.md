@@ -141,7 +141,8 @@ set the signal generator output.
   enabled=False)`. Waves sine, ramp, square, dc. 0 < f ≤ 25 MHz; amplitude 0–3.5 V (peak);
   amplitude + |offset| ≤ 3.5 V (DC: |offset|); duty 0.01–0.99.
 * `open()` sets `dds_scale` (EEPROM `0x15E0`, read in the start-up) and `fpga_version`. It
-  sends no generator command: the output keeps the state of the last session.
+  sends no generator command: the output keeps the state of the last session. (The GUI
+  worker sends the panel settings after each open, stage 125.)
   `generator` is None (not known) after `open()` and `close()`.
 * `SimulatedScope.set_generator()` validates and keeps the settings; no output.
 * Measured: frequency +245 ppm; amplitude 3–8 % low; offset +3.5 % (G-12); amplitude falls
