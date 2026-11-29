@@ -29,3 +29,11 @@
 | 2026-11-28 | 070 | GUI render after Single | 4 traces as expected: CH1 0 to 2 div square, CH2 ±1 div sine, CH3 ±0.5 div triangle, CH4 0; rising edge at time 0; x from −2.05 to +2.05 ms | `guishot`, PNG checked by eye |
 | 2026-11-28 | 070 | `uv run hantek6254` (offscreen) | Still running after 3 s (no start error) | `timeout 3` |
 | 2026-11-28 | 070 | Verification command | 107 passed, 1.29 s test time (GUI tests 1.05 s, 5 runs equal). Also 107 passed with `usb.core.find` patched to raise (I-03) | `uv run pytest -q` |
+| 2026-11-28 | 080 | GUI frame rate, simulated device, Run, 4 ch × 4096, 0.5 ms/div | 57 frames in 2.00 s = 28.5 frames/s (was 21.5: `time.monotonic` resolution 15.6 ms; now `perf_counter`) | `guishot` |
+| 2026-11-28 | 080 | Scope USB timing, 4 ch × 4096 at 817 kSa/s, poll every 5 ms | arm 0.3 ms; poll without frame 0.5 ms; poll with frame (read 16 KB) 2.2 ms; arm to frame 13.6 ms (median of 20) | scratch script |
+| 2026-11-28 | 080 | Scope status polls after arm, in the window | 2 polls without a frame before every frame (88 for 44 frames; 112 for 54). Ready comes at the third poll, not after a fixed time | scratch script |
+| 2026-11-28 | 080 | GUI frame rate, real scope, Run, 4 ch × 4096, 0.5 ms/div | 22.0 frames/s with poll after the frame interval; 27.0–28.3 frames/s with poll during the interval | `guilive` step 7 |
+| 2026-11-28 | 080 | `guilive` on the scope | CH1 0.00/2.00 div at 1 V/div; 0.00/4.00 div at 0.5 V/div; 0.2 ms/div: 2.016 MSa/s, 1000.1 Hz; falling edge 4.00 → 0.00 div; Normal, level 2.5 V: 0 frames in 1.5 s | `guilive` |
+| 2026-11-28 | 080 | Disconnect during Run, then connect (window) | "No device" at once (DeviceNotFound, errno 19, libusb −4). Retries: "not found" ×7, one bulk read timeout during enumeration, then open at 2.3 s after the timeout. Single after reconnect: 0.00/2.00 div | `guilive --replug --events` |
+| 2026-11-28 | 080 | Disconnect and connect (Scope only) | DeviceNotFound at the next control transfer. Reopen: "not found" ×8, a bulk read timeout, a "disconnected" error, then open; 30 frames | scratch script |
+| 2026-11-28 | 080 | Verification command | 126 passed, 2.58 s test time (3 runs equal). Also 126 passed with `usb.core.find` patched to raise (I-03) | `uv run pytest -q` |

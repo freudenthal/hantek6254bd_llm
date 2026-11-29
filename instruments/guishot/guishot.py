@@ -42,7 +42,7 @@ def main():
     app = QApplication.instance() or QApplication(sys.argv[:1])
     pg.setConfigOptions(antialias=True)
     window = MainWindow()
-    window.resize(1100, 650)
+    window.resize(1300, 700)
     window.show()
     ok = wait(lambda: window.device_ready, 5)
     window.single_button.click()

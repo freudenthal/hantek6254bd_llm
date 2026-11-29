@@ -7,12 +7,12 @@
 ## Current state
 
 * **Active stage:** none.
-* **Last action:** 2026-11-28: stage 070 complete. `uv run hantek6254` opens the window with
-  Run, Stop, Single on the simulated device. The worker thread does all device I/O. End-user
-  `README.md`. Product `161d365`.
-* **Next action:** Write stage 080 (GUI live acquisition) from `backlog.md`.
-* **Verification:** 2026-11-28, `uv run pytest -q` in `hantek6254\`: 107 passed in 1.29 s.
-  Hardware: `usbprobe`, `transportcheck`, `capturecheck`, `voltcheck` PASS. `guishot` PASS.
+* **Last action:** 2026-11-28: stage 080 complete. `uv run hantek6254` uses the real scope
+  with channel, timebase, and trigger controls, and connects again after a disconnect.
+  `--simulated` uses the simulator. Product `6974d8b`.
+* **Next action:** Write stage 090 (measurements, export, replay) from `backlog.md`.
+* **Verification:** 2026-11-28, `uv run pytest -q` in `hantek6254\`: 126 passed in 2.58 s.
+  Hardware: `voltcheck`, `guilive --replug` PASS. `guishot` PASS.
 * **Blocked on:** nothing.
 * **Uncommitted work:** none.
 
@@ -27,6 +27,7 @@
 | stage-050-device-capture | Device settings and raw capture | COMPLETE | 2026-11-28 |
 | stage-060-calibration-simulator | Calibration decode and simulated device | COMPLETE | 2026-11-28 |
 | stage-070-gui-shell | GUI shell | COMPLETE | 2026-11-28 |
+| stage-080-gui-live | GUI live acquisition | COMPLETE | 2026-11-28 |
 
 ## Key commands
 
@@ -35,4 +36,5 @@
 uv sync
 uv run pytest -q
 uv run hantek6254
+uv run hantek6254 --simulated
 ```

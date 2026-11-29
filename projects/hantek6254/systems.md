@@ -9,7 +9,7 @@
 | USB transport | `systems/usb-transport.md` | Open the scope, start-up, framed commands, raw calibration read. |
 | Device | `systems/device.md` | Front end, ADC routing, sample rate, depth, edge trigger, raw frame capture, calibration table. |
 | Acquisition | `systems/acquisition.md` | Raw frame to volts and time, `ScopeDevice` interface, simulated device. |
-| GUI | `systems/gui.md` | Main window, plot, Run/Stop/Single, acquisition worker thread, run command. |
+| GUI | `systems/gui.md` | Main window, plot, Run/Stop/Single, controls, acquisition worker thread, reconnect, run command. |
 
 <!-- Each systems/<name>.md holds:
      * Files
