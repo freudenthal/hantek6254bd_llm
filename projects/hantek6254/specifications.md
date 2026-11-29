@@ -25,8 +25,8 @@ Operate a Hantek 6254BD on Windows 11 with Memory Integrity on. Supply these ite
 
 ## 20. Environment, build, and execution
 
-* **Verification command:** `uv run pytest -q`. Run it in `hantek6254\`. Stage 090 result:
-  180 passed, 4.0–4.5 s test time.
+* **Verification command:** `uv run pytest -q`. Run it in `hantek6254\`. Stage 100 result:
+  194 passed in 4.32 s (9.1–12.1 s while other processes held the CPU at 100 %).
 * **Build command:** `uv sync`. Run it in `hantek6254\`. It makes `hantek6254\.venv`.
 * **Run command:** `uv run hantek6254`. Run it in `hantek6254\`. It uses the real scope.
   `uv run hantek6254 --simulated` uses the simulated device. `uv run hantek6254 <file.hk6254>`

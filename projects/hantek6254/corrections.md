@@ -9,3 +9,4 @@
 
 | ID | Date | Do not | Do this instead | Found in stage |
 |---|---|---|---|---|
+| C-01 | 2026-11-28 | Do not send Python code with backslash escapes or `'''` through a Bash heredoc. The shell changed `\\` to `\`. | Write the script to the scratchpad with the Write tool, then run it with `python -I`. | stage-100 |

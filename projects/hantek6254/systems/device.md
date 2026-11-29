@@ -1,6 +1,6 @@
 # hantek6254 — system: device
 
-**Updated:** 2026-11-28 (stage 060)
+**Updated:** 2026-11-28 (stage 100)
 **Cap:** 40 KB.
 
 ## Files
@@ -18,6 +18,8 @@
 * `hantek6254/tests/test_timing.py`, `hantek6254/tests/test_scope.py`,
   `hantek6254/tests/test_calibration.py` — unit tests.
 * `.llm/instruments/capturecheck/capturecheck.py` — hardware check.
+* `.llm/instruments/accuracy/accuracy.py` — offset, gain, interleave, time base, and trigger
+  index sweeps (stage 100).
 
 ## Responsibility
 
@@ -51,8 +53,8 @@ apply a probe factor (stage 060). Position control: only the calibration midpoin
 * `read_frozen(address)` reads the frozen record again from a start address. It gives the same
   bytes as the frame (stage 050 hardware check).
 * `Frame(data, channels, rate, depth, triggered, trigger_index, start_address, settings)`.
-  `data` holds one `bytes` object per enabled channel. `trigger_index` is the sample index of
-  the trigger point (142 ns pipeline delay, ASSUMPTION from upstream).
+  `data` holds one `bytes` object per enabled channel. `trigger_index` is the first sample
+  at or after the trigger edge (stage 100, `decisions.md` §60).
 
 ## Behaviour on the scope (stage 050)
 
@@ -61,9 +63,17 @@ apply a probe factor (stage 060). Position control: only the calibration midpoin
   at `end_addr + FULL_MEMORY_OVERRUN` (8). Before the fix, the first 8 bytes were the newest
   data (a false edge, frequency 8–10 % high). Measured with 1 and 4 lanes at 3.2–125 MSa/s.
   hantek6254bd-mac does not do this.
-* Stage 090: trigger index minus edge crossing (code 153): within ±0.6 samples at 1.6–12.5
-  MSa/s (all depths, full memory included); at 31–250 MSa/s errors of up to one sample group
-  (4 or 8 samples) at every depth. Stage 100 checks the 142 ns delay and the phase byte.
+* Stage 100: `trigger_index(trigger_addr, end_addr, start, phase, lanes, rate, after_ticks,
+  falling, multiplier)` = ceil(`(end − start) / lanes` − post + offset − delay). Post =
+  `after_ticks × rate / CLOCK` samples. Offset = `(7 − phase) % (8 // lanes)`; with 2 lanes
+  and multiplier 2: `(1 − phase % 2) + 2 × [bit 3 of end − trigger − post bytes is 0]`. Delay
+  = `TRIGGER_DELAY_TICKS` (27 rising, 28 falling) × rate / CLOCK. Error against the edge
+  crossing: −1.00 to +0.93 samples at 1.56–250 MSa/s; −2.3 to +2.5 at 500 MSa/s and 1 GSa/s.
+  The upstream formula (trigger address, 142 ns) was up to 8 samples off: the trigger
+  address is one group early or late in some captures.
+* Stage 100 accuracy (`measurements.md`): gain correct at 0.5–10 V/div up to 250 MSa/s;
+  amplitude −6.1 % at 1 GSa/s and odd/even mismatch at 500 MSa/s (G-06); zero level error
+  at ≤ 20 mV/div and at 0.2 and 2 V/div (G-05); time base within 0.0004 %.
 
 * The first frame after `open()` can hold a transient (wrong levels for part of the record).
   Later frames, and frames after a range change, are clean. The upstream delays are the same.

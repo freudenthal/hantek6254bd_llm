@@ -7,12 +7,14 @@
 ## Current state
 
 * **Active stage:** none.
-* **Last action:** 2026-11-28: stage 090 complete. Measurements, cursors, depth, horizontal
-  and vertical position, record save and open (replay), CSV export. Full-memory record fix
-  (start = end + 8). Product `3ba9876`.
-* **Next action:** Write stage 100 (hardware validation) from `backlog.md`.
-* **Verification:** 2026-11-28, `uv run pytest -q` in `hantek6254\`: 180 passed in 4.02 s.
-  Hardware: `guilive` steps 1–12 PASS. `guishot` PASS.
+* **Last action:** 2026-11-28: stage 100 complete. Accuracy sweeps (`accuracy`), trigger
+  index from the end address (within 1 sample to 250 MSa/s), upstream sample record loaded.
+  G-03 closed; G-05, G-06, G-07 open.
+* **Next action:** The user chooses the next stage from `backlog.md` (105 accuracy
+  corrections, or 110 packaging).
+* **Verification:** 2026-11-28, `uv run pytest -q` in `hantek6254\`: 194 passed in 4.32 s.
+  Hardware: `accuracy` (known FAILs G-05, G-06). `guilive` 1–6, 8–12 PASS; step 7 frame rate
+  not verified (CPU load from another project, also FAIL with the stage 090 code).
 * **Blocked on:** nothing.
 * **Uncommitted work:** none.
 
@@ -29,6 +31,7 @@
 | stage-070-gui-shell | GUI shell | COMPLETE | 2026-11-28 |
 | stage-080-gui-live | GUI live acquisition | COMPLETE | 2026-11-28 |
 | stage-090-measure-export-replay | Measurements, export, and replay | COMPLETE | 2026-11-28 |
+| stage-100-hardware-validation | Hardware validation | COMPLETE | 2026-11-28 |
 
 ## Key commands
 

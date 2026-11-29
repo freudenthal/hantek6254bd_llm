@@ -1,0 +1,301 @@
+r"""accuracy: hardware validation sweeps (stage 100).
+
+Run from the workspace root:
+    uv run --project hantek6254 python .llm\instruments\accuracy\accuracy.py [sweep ...]
+
+Sweeps: offset gain interleave timebase trigger (default: all).
+
+Bench: CH1 and CH2 on the probe compensation output (0 to 2 V square, 1 kHz), probe x1, DC.
+CH3 and CH4 open. --signal 3,4 tells that the probes are on CH3 and CH4 (offset and gain
+sweeps). With --open, all four inputs are open (offset sweep only).
+
+* offset     Mean code of an open input (CH3, CH4) or the low level of the compensation signal
+             (CH1, CH2), every range, 1, 2, and 4 lanes. Limit: 2.5 codes (0.1 div) from 128.
+             The CH1 and CH2 limit applies at 0.5 V/div and above only: the low level of the
+             compensation output is not exactly 0 V.
+* gain       Amplitude of the compensation signal, CH1 and CH2, 0.5 to 10 V/div (4 lanes), and
+             0.5 and 1 V/div in 1 and 2 lanes. Limit: 3 % from the median of all rows, plus the
+             quantization (1 code of the amplitude). CH1 against CH2: 2 %.
+* interleave Mean code of sample i mod 8 on the flat parts (high and low), 125 MSa/s to
+             1 GSa/s. Limit: 1 code between the core means.
+* timebase   Frequency of the compensation signal at each rate with 2 or more periods in a
+             65536-sample record. Limit: 0.1 % from the median. Rise time 10-90 % at 1 GSa/s.
+* trigger    Edge crossing of the trigger level minus Frame.trigger_index, 1, 2, and 4 lanes,
+             1.56 to 1000 MSa/s, rising and falling. Limit: 1 sample at 250 MSa/s and below.
+             The crossing is a line fit of the samples within 6 codes of the level.
+
+Exit code 0 = all limits PASS, 1 = a limit FAIL.
+"""
+
+import argparse
+import sys
+
+import numpy as np
+
+from hantek6254.acquisition import decode
+from hantek6254.analysis.measure import measure, rising_crossings
+from hantek6254.device import RANGES, Scope, Settings, Trigger, depths_for, lane_count
+from hantek6254.device.timing import CLOCK, max_rate
+
+CENTER, PER_DIV = 128, 25
+failures = []
+
+
+def check(ok, text):
+    if not ok:
+        failures.append(text)
+    return "PASS" if ok else "FAIL"
+
+
+def frames(scope, settings, count, trigger=None):
+    """Apply the settings, discard one frame (transient), and return count frames."""
+    scope.apply(settings)
+    trigger = trigger or Trigger(source=settings.channels[0], auto=True)
+    scope.capture(trigger)
+    return [scope.capture(trigger) for _ in range(count)]
+
+
+def codes(frame, ch):
+    return np.frombuffer(frame.data[frame.channels.index(ch)], dtype=np.uint8).astype(float)
+
+
+def square_levels(c, guard):
+    """Return (low, high) means of a square wave, without `guard` samples after each edge."""
+    mid = (c.max() + c.min()) / 2
+    high = c > mid
+    keep = np.ones(c.size, bool)
+    for edge in np.flatnonzero(np.diff(high.astype(int)) != 0):
+        keep[edge:edge + guard] = False
+    low_part, high_part = c[keep & ~high], c[keep & high]
+    return (low_part.mean() if low_part.size else np.nan,
+            high_part.mean() if high_part.size else np.nan)
+
+
+def settings(ranges=1.0, rate=1e6, depth=4096, channels=(0, 1, 2, 3)):
+    if not isinstance(ranges, tuple):
+        ranges = (ranges,) * 4
+    return Settings(ranges=ranges, coupling=("DC",) * 4, rate=rate, depth=depth,
+                    channels=channels)
+
+
+# --- offset ---------------------------------------------------------------------------------
+
+def sweep_offset(scope, all_open, signal):
+    print("\n== Offset: mean code - 128 (open input, or low level of the compensation signal)")
+    sets = [(0, 1, 2, 3), (0, 1), (2, 3), (0,), (1,), (2,), (3,)]
+    print("lanes set       " + " ".join(f"{v * 1000:>7g}mV" if v < 1 else f"{v:>8g}V"
+                                        for v in RANGES))
+    worst = {}
+    for chans in sets:
+        rows = {ch: [] for ch in chans}
+        for vdiv in RANGES:
+            fs = frames(scope, settings(vdiv, 1e6, 4096, chans), 2)
+            for ch in chans:
+                c = np.concatenate([codes(f, ch) for f in fs])
+                if ch in signal and not all_open:
+                    low, _ = square_levels(c, 100)
+                    rows[ch].append(low - CENTER)
+                else:
+                    rows[ch].append(c.mean() - CENTER)
+        for ch in chans:
+            print(f"{lane_count(chans):5d} CH{ch + 1:<2d} {str(tuple(c + 1 for c in chans)):9s} "
+                  + " ".join(f"{e:+9.2f}" for e in rows[ch]))
+            for vdiv, e in zip(RANGES, rows[ch]):
+                limited = all_open or ch not in signal or vdiv >= 0.5
+                if limited:
+                    key = (ch, vdiv)
+                    worst[key] = max(worst.get(key, 0), abs(e))
+    bad = sorted((k, v) for k, v in worst.items() if v > 2.5)
+    for (ch, vdiv), e in bad:
+        check(False, f"offset CH{ch + 1} {vdiv:g} V/div: {e:.2f} codes")
+    print("Offset limit 2.5 codes: " + ("PASS" if not bad else
+          f"FAIL at {len(bad)} channel/range pairs: "
+          + ", ".join(f"CH{ch + 1} {vdiv:g}" for (ch, vdiv), _ in bad)))
+
+
+# --- gain -----------------------------------------------------------------------------------
+
+def sweep_gain(scope, signal):
+    a, b = signal
+    print(f"\n== Gain: amplitude of the compensation signal (CH{a + 1}, CH{b + 1}), 5 frames, "
+          "1 MSa/s")
+    rows = []
+    cases = [((0, 1, 2, 3), v) for v in (0.5, 1.0, 2.0, 5.0, 10.0)]
+    cases += [((a, b), v) for v in (0.5, 1.0)] + [((a,), v) for v in (0.5, 1.0)]
+    cases += [((b,), v) for v in (0.5, 1.0)]
+    for chans, vdiv in cases:
+        fs = frames(scope, settings(vdiv, 1e6, 4096, chans), 5)
+        for ch in signal:
+            if ch not in chans:
+                continue
+            c = np.concatenate([codes(f, ch) for f in fs])
+            low, high = square_levels(c, 20)
+            clipped = c.min() == 0 or c.max() == 255
+            amp = (high - low) / PER_DIV * vdiv
+            rows.append((chans, ch, vdiv, low, high, amp, clipped))
+    median = float(np.median([r[5] for r in rows if not r[6]]))
+    print(f"lanes CH  V/div   low code  high code  amplitude V  from median   quant.  result")
+    for chans, ch, vdiv, low, high, amp, clipped in rows:
+        err = (amp / median - 1) * 100
+        quant = 100 / max(high - low, 1)  # 1 code in percent of the amplitude
+        res = check(not clipped and abs(err) <= 3 + quant,
+                    f"gain CH{ch + 1} {vdiv:g} V/div lanes {lane_count(chans)}: {err:+.2f} %")
+        print(f"{lane_count(chans):5d} CH{ch + 1} {vdiv:5g} {low:10.2f} {high:10.2f} "
+              f"{amp:12.4f} {err:+10.2f} % {quant:7.2f} %  {res}")
+    print(f"Median amplitude {median:.4f} V")
+    for chans in ((0, 1, 2, 3), (a, b)):
+        for vdiv in (0.5, 1.0):
+            amp = {r[1]: r[5] for r in rows if r[0] == chans and r[2] == vdiv}
+            diff = (amp[b] / amp[a] - 1) * 100
+            name = f"CH{b + 1} / CH{a + 1} at {vdiv:g} V/div, {lane_count(chans)} lanes"
+            res = check(abs(diff) <= 2, "gain " + name)
+            print(f"{name}: {diff:+.2f} %  {res}")
+
+
+# --- interleave -----------------------------------------------------------------------------
+
+def sweep_interleave(scope):
+    print("\n== Interleave: mean code of sample i mod 8 on flat parts, 0.5 V/div")
+    cases = [((0,), 1e9), ((0,), 500e6), ((0,), 250e6), ((0,), 125e6), ((0, 1), 500e6),
+             ((0, 1), 250e6), ((0, 1, 2, 3), 250e6)]
+    for chans, rate in cases:
+        lanes = lane_count(chans)
+        depth = depths_for(lanes)[-1]
+        fs = frames(scope, settings(0.5, rate, depth, chans), 3,
+                    Trigger(source=0, level=CENTER + 50, auto=False))
+        guard = int(5e-6 * scope.rate)  # the compensation edge settles in about 2 us
+        for name, part in (("low", slice(0, depth // 2 - guard)),
+                           ("high", slice(depth // 2 + guard, depth))):
+            c = np.stack([codes(f, 0)[part][: (depth // 2 - guard) // 8 * 8] for f in fs])
+            means = [c[:, i::8].mean() for i in range(8)]
+            spread = max(means) - min(means)
+            res = check(spread <= 1, f"interleave {lanes} lanes {scope.rate / 1e6:g} MSa/s {name}")
+            print(f"{lanes} lanes {scope.rate / 1e6:7g} MSa/s {name:4s}: sd {c.std():.2f}, core "
+                  f"means " + " ".join(f"{m:7.2f}" for m in means)
+                  + f", spread {spread:.2f}  {res}")
+
+
+# --- timebase -------------------------------------------------------------------------------
+
+def sweep_timebase(scope):
+    print("\n== Time base: frequency of the compensation signal, 1 lane, depth 65536")
+    rows = []
+    for divider in (5, 10, 20, 40, 80, 160, 320):
+        rate = CLOCK / divider
+        fs = frames(scope, settings(1.0, rate, 65536, (0,)), 3,
+                    Trigger(source=0, level=CENTER + 25, auto=False))
+        freqs = [measure(decode(f).volts[0], scope.rate, 0.08).frequency for f in fs]
+        rows.append((scope.rate, float(np.mean(freqs)), float(np.std(freqs))))
+    median = float(np.median([r[1] for r in rows]))
+    for rate, f, sd in rows:
+        err = (f / median - 1) * 100
+        res = check(abs(err) <= 0.1, f"timebase {rate / 1e6:g} MSa/s {err:+.4f} %")
+        print(f"{rate / 1e6:9.4f} MSa/s: {f:10.3f} Hz (sd {sd:.3f}), {err:+.4f} %  {res}")
+    print(f"Median {median:.3f} Hz")
+    fs = frames(scope, settings(0.5, 1e9, 65536, (0,)), 3,
+                Trigger(source=0, level=CENTER + 50, auto=False))
+    for f in fs:
+        c = codes(f, 0)
+        k = f.trigger_index
+        low, high = c[: k - 20000].mean(), c[k + 20000:].mean()
+        t10, t90 = low + 0.1 * (high - low), low + 0.9 * (high - low)
+        seg = c[k - 5000: k + 15000]
+        i10 = np.flatnonzero(seg >= t10)[0]
+        i90 = np.flatnonzero(seg >= t90)[0]
+        print(f"Rise time 10-90 % at 1 GSa/s: {(i90 - i10):.0f} ns (low {low:.1f}, high {high:.1f})")
+
+
+# --- trigger --------------------------------------------------------------------------------
+
+def edge_crossing(c, k, level):
+    """Crossing of `level` near index k on a rising edge: a line fit of the samples within 6
+    codes of the level, or linear interpolation if the edge is steep."""
+    x = rising_crossings(c, level - 10, level, level + 10)
+    if not x.size:
+        return None
+    x0 = float(x[np.argmin(np.abs(x - k))])
+    i = int(x0)
+    lo = i
+    while lo > 0 and c[lo - 1] >= level - 6:
+        lo -= 1
+    hi = i + 1
+    while hi < c.size - 1 and c[hi + 1] <= level + 6:
+        hi += 1
+    if hi - lo < 4:
+        return x0
+    n = np.arange(lo, hi + 1)
+    b, a = np.polyfit(n, c[lo:hi + 1], 1)
+    return (level - a) / b if b > 0 else x0
+
+
+def rates_for(lanes):
+    rates = [CLOCK / d for d in (80, 20, 10, 5, 4, 3)] + [CLOCK / 2.5, CLOCK]
+    m = 2
+    while CLOCK * m <= max_rate(lanes):
+        rates.append(CLOCK * m)
+        m *= 2
+    return rates
+
+
+def sweep_trigger(scope, count):
+    print(f"\n== Trigger index: crossing - index, {count} captures, level 1 V at 1 V/div")
+    level = CENTER + 25
+    for chans in ((0,), (0, 1), (0, 1, 2, 3)):
+        lanes = lane_count(chans)
+        for depth in (4096, depths_for(lanes)[-1]):
+            for rate in rates_for(lanes):
+                for falling in (False, True):
+                    trig = Trigger(source=0, falling=falling, level=level, auto=False)
+                    fs = frames(scope, settings(1.0, rate, depth, chans), count, trig)
+                    errs = []
+                    for f in fs:
+                        c = codes(f, 0)
+                        lv = level
+                        if falling:
+                            c, lv = 255 - c, 255 - level
+                        x = edge_crossing(c, f.trigger_index, lv)
+                        errs.append(np.nan if x is None else x - f.trigger_index)
+                    errs = np.array(errs)
+                    limited = scope.rate <= 250e6
+                    ok = bool(np.all(np.abs(errs) <= 1)) if limited else True
+                    res = check(ok, f"trigger {lanes} lanes depth {depth} "
+                                    f"{scope.rate / 1e6:g} MSa/s {'F' if falling else 'R'}")
+                    print(f"{lanes} lanes {depth:5d} {scope.rate / 1e6:9.4f} MSa/s "
+                          f"{'F' if falling else 'R'}: min {np.nanmin(errs):+5.2f} max "
+                          f"{np.nanmax(errs):+5.2f}  {res if limited else '(no limit)'}")
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("sweeps", nargs="*",
+                        default=["offset", "gain", "interleave", "timebase", "trigger"])
+    parser.add_argument("--open", action="store_true", help="All inputs are open.")
+    parser.add_argument("--count", type=int, default=6, help="Captures for each trigger case.")
+    parser.add_argument("--signal", default="1,2",
+                        help="The two inputs on the compensation output, for example 3,4.")
+    args = parser.parse_args()
+    signal = tuple(sorted(int(x) - 1 for x in args.signal.split(",")))
+    if len(signal) != 2 or not all(0 <= ch <= 3 for ch in signal) or signal[0] == signal[1]:
+        sys.exit("--signal needs two different inputs from 1 to 4.")
+    with Scope() as scope:
+        for name in args.sweeps:
+            if name == "offset":
+                sweep_offset(scope, args.open, signal)
+            elif name == "gain":
+                sweep_gain(scope, signal)
+            elif name == "interleave":
+                sweep_interleave(scope)
+            elif name == "timebase":
+                sweep_timebase(scope)
+            elif name == "trigger":
+                sweep_trigger(scope, args.count)
+            else:
+                sys.exit(f"Unknown sweep {name}")
+    print("\nRESULT: " + ("PASS" if not failures else f"FAIL ({len(failures)})"))
+    for text in failures:
+        print("  FAIL " + text)
+    return 1 if failures else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

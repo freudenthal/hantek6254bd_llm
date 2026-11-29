@@ -66,3 +66,19 @@
 * **Rejected options:** Unlicense, CC0, 0BSD (the upstream notice terms still apply to the
   adapted code). GPL (less open).
 * **Affects:** `LICENSE`, `THIRD_PARTY_NOTICES.md`, `pyproject.toml`, known gap G-04.
+
+## 60. Trigger index from the end address and a measured delay
+
+* **Date:** 2026-11-28
+* **Decision:** `trigger_index()` uses the end address minus the post-trigger window (cmd
+  `0x10` `after`), the phase byte, and a delay of 27 ticks (rising) or 28 ticks (falling) of the
+  125 MHz clock. The index is the first sample at or after the edge (`ceil`). With 2 lanes at
+  250 MSa/s, the offset in the group comes from phase bit 0 and bit 3 of end − trigger address.
+* **Why:** The trigger address of hantek6254bd-mac is one sample group early or late in some
+  captures (stage 090: errors up to 8 samples). Measured on 1600 captures: the end address is
+  stable, and the delay does not change with the level or the rate. Result: within 1 sample at
+  1.56–250 MSa/s in all lane modes.
+* **Rejected options:** A search for the level crossing in the source data near the hardware
+  index. On a slow edge, ADC rounding moves the first sample at the level code by half a code,
+  1–5 samples at 250 MSa/s to 1 GSa/s. The hardware formula is better.
+* **Affects:** `device/scope.py`, `systems/device.md`, known gap G-03.

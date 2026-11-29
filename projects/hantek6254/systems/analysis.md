@@ -1,6 +1,6 @@
 # hantek6254 — system: analysis
 
-**Updated:** 2026-11-28 (stage 090)
+**Updated:** 2026-11-28 (stage 100)
 **Cap:** 40 KB.
 
 ## Files
@@ -49,8 +49,9 @@ hantek6254bd-mac `waveform.py` (references §54). Write CSV. No Qt, no USB.
 
 * The upstream sample `SAMPLE-CH1-CH2.hk6254` header: rate 801282.05, scales 0.1/0.2/0.5/0.5,
   probes 1, DC, source 0, Rising, level 0.11, trigger index 2050, time/div 0.0002, version 1,
-  channels 1–4, depth 4096. `test_records.py` uses these values. The file itself is not in the
-  repository and was not loaded (it was read through a web fetch only).
+  channels 1–4, depth 4096. `test_records.py` uses these values. Stage 100: the file is in
+  `.llm/references/hantek6254bd-mac/` (not in the product). `Record.load()` loads it, and
+  `save()` writes the same bytes.
 * A record saved by this application: 22094 bytes at 4 channels × 4096.
 
 ## Depends on
