@@ -7,14 +7,15 @@
 ## Current state
 
 * **Active stage:** none.
-* **Last action:** 2026-11-28: stage 100 complete. Accuracy sweeps (`accuracy`), trigger
-  index from the end address (within 1 sample to 250 MSa/s), upstream sample record loaded.
-  G-03 closed; G-05, G-06, G-07 open.
-* **Next action:** The user chooses the next stage from `backlog.md` (105 accuracy
-  corrections, or 110 packaging).
-* **Verification:** 2026-11-28, `uv run pytest -q` in `hantek6254\`: 194 passed in 4.32 s.
-  Hardware: `accuracy` (known FAILs G-05, G-06). `guilive` 1–6, 8–12 PASS; step 7 frame rate
-  not verified (CPU load from another project, also FAIL with the stage 090 code).
+* **Last action:** 2026-11-28: stage 105 complete. Amplitude table (EEPROM `0x1B00`) with
+  cmd `0x1E` stream gains; zero trim with `hantek6254 --zero-cal`. G-05 closed; G-06
+  narrowed; G-08 new.
+* **Next action:** The user runs `uv run hantek6254 --zero-cal` with all inputs open (CH1,
+  CH2 are not trimmed yet). Then the user chooses the next stage from `backlog.md` (106 gain
+  match, or 110 packaging).
+* **Verification:** 2026-11-28, `uv run pytest -q` in `hantek6254\`: 215 passed in 3.66 s.
+  Hardware: `accuracy` with the trim (known FAILs G-06, G-08). `guilive` step 7 frame rate is
+  still not verified (stage 100).
 * **Blocked on:** nothing.
 * **Uncommitted work:** none.
 
@@ -32,6 +33,7 @@
 | stage-080-gui-live | GUI live acquisition | COMPLETE | 2026-11-28 |
 | stage-090-measure-export-replay | Measurements, export, and replay | COMPLETE | 2026-11-28 |
 | stage-100-hardware-validation | Hardware validation | COMPLETE | 2026-11-28 |
+| stage-105-accuracy-corrections | Accuracy corrections | COMPLETE | 2026-11-28 |
 
 ## Key commands
 

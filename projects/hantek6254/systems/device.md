@@ -1,6 +1,6 @@
 # hantek6254 — system: device
 
-**Updated:** 2026-11-28 (stage 100)
+**Updated:** 2026-11-28 (stage 105)
 **Cap:** 40 KB.
 
 ## Files
@@ -13,7 +13,8 @@
   `gain_register()`, `start_address()`, `trigger_index()`; class
   `Scope`.
 * `hantek6254/src/hantek6254/device/calibration.py` — `Calibration`, `CalibrationError`,
-  `block_start()` (stage 060).
+  `block_start()` (stage 060); `AmplitudeTable`, `stream_channels()`, `gain_packet()`,
+  `ZeroTrim`, `default_trim_path()`, `Calibration.codes_per_step()` (stage 105).
 * `hantek6254/src/hantek6254/device/__init__.py` — exports.
 * `hantek6254/tests/test_timing.py`, `hantek6254/tests/test_scope.py`,
   `hantek6254/tests/test_calibration.py` — unit tests.
@@ -38,6 +39,15 @@ apply a probe factor (stage 060). Position control: only the calibration midpoin
 * `Calibration.from_bytes(data)` (1154 bytes, word 576 = `0xFBCF`, else `CalibrationError`),
   `uniform(midpoint)`, `to_bytes()`, `midpoint(channel, volts_per_div, adc_inputs)` (references
   §60), `missing()` (used words that are `0xFFFF`; the scope's table has none).
+* Stage 105: `open()` also reads the amplitude table (`Transport.read_amplitude_table()`,
+  EEPROM `0x1B00`; a bad signature gives gain ×1, `amplitude.valid` False), makes
+  `device_id` from the ID string, and loads the zero trim from `zero_trim_path` (constructor
+  argument, None = no trim; a file of another device is ignored; a damaged file gives
+  `CaptureError`). `apply()` sends offset DAC = midpoint + trim(channel, range, multiplier)
+  when it changes, and cmd `0x1E` with the stream gains of `AmplitudeTable.gain()` when they
+  change (`decisions.md` §70, §80). `calibrate_zero(progress, channels)` measures the trim
+  with the inputs open (raises `CaptureError` if an input is not at 0 V) and returns a
+  `ZeroTrim` with `residual`. The GUI passes `default_trim_path()`.
 * `Settings(ranges, coupling, rate, depth, channels)`. `ranges` are volts per division from
   `RANGES` (2 mV to 10 V). `coupling` is `"DC"` or `"AC"`. `channels` is a sorted tuple of
   0-based inputs. `depth` must be in `depths_for(lane_count(channels))`.
@@ -77,8 +87,13 @@ apply a probe factor (stage 060). Position control: only the calibration midpoin
 
 * The first frame after `open()` can hold a transient (wrong levels for part of the record).
   Later frames, and frames after a range change, are clean. The upstream delays are the same.
-* At 2 V/div the trace has an offset of about +3 codes. At 2 mV/div an open input sits about
-  1 division above centre: the calibration has only one block for all ranges ≤ 0.1 V/div.
+* Without a zero trim: at 2 V/div the trace has an offset of about +3 codes. At 2 mV/div an
+  open input sits about 1 division above centre: the calibration has only one block for all
+  ranges ≤ 0.1 V/div. The zero trim corrects this (stage 105, G-08 for the rest).
+* Stage 105: cmd `0x1E` = 4 stream gains (×1024) and offsets; the FPGA truncates after the
+  multiply. Streams: 4 ADC inputs = lanes; 2 inputs = 0, 1 first input and 2, 3 second; 1 input
+  = 4 interleaved phases. Amplitude with the table ratio: within −0.2 to +2.6 % at 500 MSa/s
+  and 1 GSa/s (G-06).
 
 ## Users
 
@@ -88,4 +103,5 @@ apply a probe factor (stage 060). Position control: only the calibration midpoin
 ## Depends on
 
 * `hantek6254.usb.Transport` (`systems/usb-transport.md`).
-* Protocol: `.llm/references/hantek6254bd-mac.md` §40 to §53, §60.
+* Protocol: `.llm/references/hantek6254bd-mac.md` §40 to §53, §60;
+  `.llm/references/hantek-sdk.md` (amplitude table, cmd `0x1E`).

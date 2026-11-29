@@ -1,9 +1,11 @@
-r"""accuracy: hardware validation sweeps (stage 100).
+r"""accuracy: hardware validation sweeps (stage 100, stage 105).
 
 Run from the workspace root:
     uv run --project hantek6254 python .llm\instruments\accuracy\accuracy.py [sweep ...]
 
-Sweeps: offset gain interleave timebase trigger (default: all).
+Sweeps: offset gain interleave timebase trigger zero amplitude (default: the first five).
+Options: --trim PATH uses a zero trim file (hantek6254 --zero-cal). --raw sends gain x1 for all
+data streams (no amplitude table).
 
 Bench: CH1 and CH2 on the probe compensation output (0 to 2 V square, 1 kHz), probe x1, DC.
 CH3 and CH4 open. --signal 3,4 tells that the probes are on CH3 and CH4 (offset and gain
@@ -23,6 +25,10 @@ sweeps). With --open, all four inputs are open (offset sweep only).
 * trigger    Edge crossing of the trigger level minus Frame.trigger_index, 1, 2, and 4 lanes,
              1.56 to 1000 MSa/s, rising and falling. Limit: 1 sample at 250 MSa/s and below.
              The crossing is a line fit of the samples within 6 codes of the level.
+* zero       Mean code of the open inputs at all ranges, 1 MSa/s to 1 GSa/s. Limit 0.5 code
+             at 20 mV/div and above, 2.5 codes (0.1 div) below. Use it with --trim.
+* amplitude  Amplitude of the compensation signal 8 to 30 us before and after the edge, 25 MSa/s
+             to 1 GSa/s, 0.5 and 1 V/div, 1 and 2 lanes. Limit: 1 % from 25 MSa/s.
 
 Exit code 0 = all limits PASS, 1 = a limit FAIL.
 """
@@ -35,6 +41,7 @@ import numpy as np
 from hantek6254.acquisition import decode
 from hantek6254.analysis.measure import measure, rising_crossings
 from hantek6254.device import RANGES, Scope, Settings, Trigger, depths_for, lane_count
+from hantek6254.device.calibration import AmplitudeTable
 from hantek6254.device.timing import CLOCK, max_rate
 
 CENTER, PER_DIV = 128, 25
@@ -175,6 +182,68 @@ def sweep_interleave(scope):
                   + f", spread {spread:.2f}  {res}")
 
 
+# --- zero (stage 105) -----------------------------------------------------------------------
+
+def sweep_zero(scope, open_channels):
+    print("\n== Zero: mean code - 128 of the open inputs, CH "
+          + ", ".join(str(ch + 1) for ch in open_channels))
+    print("rate MSa/s CH  " + " ".join(f"{v * 1000:>6g}mV" if v < 1 else f"{v:>7g}V"
+                                     for v in RANGES))
+    bad = []
+    for rate in (1e6, 125e6, 250e6, 500e6, 1e9):
+        groups = [open_channels] if rate <= max_rate(len(open_channels)) else \
+            [(ch,) for ch in open_channels]
+        for chans in groups:
+            rows = {ch: [] for ch in chans}
+            for vdiv in RANGES:
+                fs = frames(scope, settings(vdiv, rate, 4096, chans), 8 if vdiv <= 0.01 else 2)
+                for ch in chans:
+                    e = np.concatenate([codes(f, ch) for f in fs]).mean() - CENTER
+                    rows[ch].append(e)
+                    if abs(e) > (0.5 if vdiv >= 0.02 else 2.5):
+                        bad.append((rate, ch, vdiv, e))
+            for ch in chans:
+                print(f"{rate / 1e6:10g} CH{ch + 1} " + " ".join(f"{e:+8.2f}" for e in rows[ch]))
+    for rate, ch, vdiv, e in bad:
+        check(False, f"zero CH{ch + 1} {vdiv:g} V/div {rate / 1e6:g} MSa/s: {e:+.2f} codes")
+    print("Zero limit 0.5 code (2.5 below 20 mV/div): "
+          + ("PASS" if not bad else f"FAIL at {len(bad)} points"))
+
+
+# --- amplitude against rate (stage 105) -----------------------------------------------------
+
+def window_levels(scope, chans, rate, vdiv):
+    lanes = lane_count(chans)
+    depth = depths_for(lanes)[-1]
+    fs = frames(scope, settings(vdiv, rate, depth, chans), 3,
+                Trigger(source=chans[0], level=CENTER + round(PER_DIV / 2 / vdiv), auto=False))
+    a, b = int(8e-6 * scope.rate), int(30e-6 * scope.rate)
+    out = {}
+    for ch in chans:
+        lows = [codes(f, ch)[f.trigger_index - b:f.trigger_index - a].mean() for f in fs]
+        highs = [codes(f, ch)[f.trigger_index + a:f.trigger_index + b].mean() for f in fs]
+        out[ch] = (np.mean(highs) - np.mean(lows)) / PER_DIV * vdiv
+    return out
+
+
+def sweep_amplitude(scope, signal):
+    a, b = signal
+    print(f"\n== Amplitude against rate: CH{a + 1}, CH{b + 1}, 8 to 30 us from the edge")
+    for chans in ((a,), (b,), (a, b)):
+        for vdiv in (0.5, 1.0):
+            ref = window_levels(scope, chans, 25e6, vdiv)
+            for rate in (125e6, 250e6, 500e6, 1e9):
+                if rate > max_rate(lane_count(chans)):
+                    continue
+                amp = window_levels(scope, chans, rate, vdiv)
+                for ch in chans:
+                    err = (amp[ch] / ref[ch] - 1) * 100
+                    res = check(abs(err) <= 1, f"amplitude CH{ch + 1} {vdiv:g} V/div "
+                                f"{rate / 1e6:g} MSa/s lanes {len(chans)}: {err:+.2f} %")
+                    print(f"lanes {len(chans)} CH{ch + 1} {vdiv:4g} V/div {rate / 1e6:5g} MSa/s:"
+                          f" {amp[ch]:.4f} V, 25 MSa/s {ref[ch]:.4f} V, {err:+6.2f} %  {res}")
+
+
 # --- timebase -------------------------------------------------------------------------------
 
 def sweep_timebase(scope):
@@ -273,11 +342,17 @@ def main():
     parser.add_argument("--count", type=int, default=6, help="Captures for each trigger case.")
     parser.add_argument("--signal", default="1,2",
                         help="The two inputs on the compensation output, for example 3,4.")
+    parser.add_argument("--trim", help="Zero trim file to use.")
+    parser.add_argument("--raw", action="store_true", help="No amplitude table (gain x1).")
     args = parser.parse_args()
     signal = tuple(sorted(int(x) - 1 for x in args.signal.split(",")))
     if len(signal) != 2 or not all(0 <= ch <= 3 for ch in signal) or signal[0] == signal[1]:
         sys.exit("--signal needs two different inputs from 1 to 4.")
-    with Scope() as scope:
+    with Scope(zero_trim_path=args.trim) as scope:
+        if args.raw:
+            scope.amplitude = AmplitudeTable.unity()
+        print(f"Zero trim: {len(scope.zero_trim)} points. Amplitude table: "
+              + ("not used" if args.raw else "valid" if scope.amplitude.valid else "unity"))
         for name in args.sweeps:
             if name == "offset":
                 sweep_offset(scope, args.open, signal)
@@ -289,6 +364,11 @@ def main():
                 sweep_timebase(scope)
             elif name == "trigger":
                 sweep_trigger(scope, args.count)
+            elif name == "zero":
+                sweep_zero(scope, tuple(range(4)) if args.open
+                           else tuple(ch for ch in range(4) if ch not in signal))
+            elif name == "amplitude":
+                sweep_amplitude(scope, signal)
             else:
                 sys.exit(f"Unknown sweep {name}")
     print("\nRESULT: " + ("PASS" if not failures else f"FAIL ({len(failures)})"))

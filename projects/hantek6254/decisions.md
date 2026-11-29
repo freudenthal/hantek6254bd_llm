@@ -82,3 +82,39 @@
   index. On a slow edge, ADC rounding moves the first sample at the level code by half a code,
   1–5 samples at 250 MSa/s to 1 GSa/s. The hardware formula is better.
 * **Affects:** `device/scope.py`, `systems/device.md`, known gap G-03.
+
+## 70. Amplitude table as a ratio to the 4-input value
+
+* **Date:** 2026-11-28
+* **Decision:** Read the amplitude table (EEPROM `0x1B00`) and send cmd `0x1E` stream gains =
+  1024 × word(ADC inputs) / word(4 ADC inputs). With 4 ADC inputs (up to 250 MSa/s) the gain
+  stays 1024. The offset words add half a code so the zero stays at 128 after the FPGA
+  truncates.
+* **Why:** The table belongs to each scope. Applied as the vendor DLL does (the word itself),
+  every mode read 2.5–5.4 % high against the compensation output, also at low rates where the
+  gain was correct (stage 100: 2.000 V at 1 V/div). The vendor full-scale values for our board
+  are the same as ours, so this is not a register difference. As a ratio, the table brings
+  500 MSa/s and 1 GSa/s from −1 % and −7.7 % to between −0.2 % and +2.6 % of the 25 MSa/s
+  value, and leaves the verified gain at ≤ 250 MSa/s unchanged.
+* **Rejected options:** The word itself (vendor). Gain 1024 everywhere (stage 100, −7.7 %).
+  Factors measured on this unit only (not valid for other units). A gain match from a user
+  signal (needs the probe on the compensation output; backlog 106).
+* **Affects:** `device/calibration.py`, `device/scope.py`, known gap G-06.
+
+## 80. Zero trim with the offset DAC, measured by the user
+
+* **Date:** 2026-11-28
+* **Decision:** `hantek6254 --zero-cal` measures, with all inputs open, the DAC steps that put
+  the open input at code 128 for each channel, range, and clock multiplier (1, 2, 4, 8). It
+  saves them in `%LOCALAPPDATA%\hantek6254\zero-trim.json` with the device string. `Scope`
+  adds them to the calibration midpoint. A file of another scope is not used.
+* **Why:** The factory table has one zero for each block of ranges. The error is an input
+  offset (2.2–2.9 mV) that grows with the gain, and it changes with the ADC clock (CH3 at
+  20 mV/div: +1.6 codes at 1–125 MSa/s, +0.5 at 250 MSa/s). It cannot come from the EEPROM.
+  The DAC keeps the full ADC range, which a software subtraction does not (36 codes at
+  2 mV/div). The search measures the step on the scope; the pair span predicts it within
+  0.77–0.84.
+* **Rejected options:** Software offset in the decode (loses ADC range, and records would
+  hold uncorrected codes). An EEPROM write (not allowed; the table is the factory data). A
+  trim by ADC input count only (misses the 250 MSa/s change).
+* **Affects:** `device/calibration.py`, `device/scope.py`, `gui/app.py`, known gap G-05.

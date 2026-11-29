@@ -25,12 +25,13 @@ Operate a Hantek 6254BD on Windows 11 with Memory Integrity on. Supply these ite
 
 ## 20. Environment, build, and execution
 
-* **Verification command:** `uv run pytest -q`. Run it in `hantek6254\`. Stage 100 result:
-  194 passed in 4.32 s (9.1–12.1 s while other processes held the CPU at 100 %).
+* **Verification command:** `uv run pytest -q`. Run it in `hantek6254\`. Stage 105 result:
+  215 passed in 3.66 s.
 * **Build command:** `uv sync`. Run it in `hantek6254\`. It makes `hantek6254\.venv`.
 * **Run command:** `uv run hantek6254`. Run it in `hantek6254\`. It uses the real scope.
   `uv run hantek6254 --simulated` uses the simulated device. `uv run hantek6254 <file.hk6254>`
-  opens a record at start.
+  opens a record at start. `uv run hantek6254 --zero-cal` measures the zero trim with all
+  inputs open (stage 105).
 * **Toolchain and versions:**
   * Windows 11 Pro 10.0.26200, x64. Memory Integrity on.
   * Python 3.12.0 at `C:\Program Files\Python312\python.exe`.
