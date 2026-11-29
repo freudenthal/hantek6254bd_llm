@@ -1,11 +1,12 @@
-r"""accuracy: hardware validation sweeps (stage 100, stage 105).
+r"""accuracy: hardware validation sweeps (stage 100, stage 105, stage 106).
 
 Run from the workspace root:
     uv run --project hantek6254 python .llm\instruments\accuracy\accuracy.py [sweep ...]
 
 Sweeps: offset gain interleave timebase trigger zero amplitude (default: the first five).
-Options: --trim PATH uses a zero trim file (hantek6254 --zero-cal). --raw sends gain x1 for all
-data streams (no amplitude table).
+Options: --trim PATH uses a zero trim file (hantek6254 --zero-cal). --gain PATH uses a gain
+match file (hantek6254 --gain-cal). --raw sends gain x1 for all data streams (no amplitude
+table, no gain match).
 
 Bench: CH1 and CH2 on the probe compensation output (0 to 2 V square, 1 kHz), probe x1, DC.
 CH3 and CH4 open. --signal 3,4 tells that the probes are on CH3 and CH4 (offset and gain
@@ -18,8 +19,10 @@ sweeps). With --open, all four inputs are open (offset sweep only).
 * gain       Amplitude of the compensation signal, CH1 and CH2, 0.5 to 10 V/div (4 lanes), and
              0.5 and 1 V/div in 1 and 2 lanes. Limit: 3 % from the median of all rows, plus the
              quantization (1 code of the amplitude). CH1 against CH2: 2 %.
-* interleave Mean code of sample i mod 8 on the flat parts (high and low), 125 MSa/s to
-             1 GSa/s. Limit: 1 code between the core means.
+* interleave Amplitude of sample i mod 8 (8 to 30 us from the edge, offset DAC dither,
+             Scope._phase_amplitudes), 125 MSa/s to 1 GSa/s. Limit: spread 0.5 code at
+             500 MSa/s, 1 code at the other rates. (Stage 100 used plain means of the flat
+             parts; without dither they are integers at 1 GSa/s.)
 * timebase   Frequency of the compensation signal at each rate with 2 or more periods in a
              65536-sample record. Limit: 0.1 % from the median. Rise time 10-90 % at 1 GSa/s.
 * trigger    Edge crossing of the trigger level minus Frame.trigger_index, 1, 2, and 4 lanes,
@@ -27,8 +30,9 @@ sweeps). With --open, all four inputs are open (offset sweep only).
              The crossing is a line fit of the samples within 6 codes of the level.
 * zero       Mean code of the open inputs at all ranges, 1 MSa/s to 1 GSa/s. Limit 0.5 code
              at 20 mV/div and above, 2.5 codes (0.1 div) below. Use it with --trim.
-* amplitude  Amplitude of the compensation signal 8 to 30 us before and after the edge, 25 MSa/s
-             to 1 GSa/s, 0.5 and 1 V/div, 1 and 2 lanes. Limit: 1 % from 25 MSa/s.
+* amplitude  Amplitude of the compensation signal 8 to 30 us before and after the edge, with
+             offset DAC dither, 125 MSa/s to 1 GSa/s against 25 MSa/s, 0.5 and 1 V/div, 1 and
+             2 lanes. Limit: 0.5 %.
 
 Exit code 0 = all limits PASS, 1 = a limit FAIL.
 """
@@ -41,7 +45,7 @@ import numpy as np
 from hantek6254.acquisition import decode
 from hantek6254.analysis.measure import measure, rising_crossings
 from hantek6254.device import RANGES, Scope, Settings, Trigger, depths_for, lane_count
-from hantek6254.device.calibration import AmplitudeTable
+from hantek6254.device.calibration import AmplitudeTable, GainMatch
 from hantek6254.device.timing import CLOCK, max_rate
 
 CENTER, PER_DIV = 128, 25
@@ -161,25 +165,25 @@ def sweep_gain(scope, signal):
 
 # --- interleave -----------------------------------------------------------------------------
 
-def sweep_interleave(scope):
-    print("\n== Interleave: mean code of sample i mod 8 on flat parts, 0.5 V/div")
-    cases = [((0,), 1e9), ((0,), 500e6), ((0,), 250e6), ((0,), 125e6), ((0, 1), 500e6),
-             ((0, 1), 250e6), ((0, 1, 2, 3), 250e6)]
+def sweep_interleave(scope, signal):
+    a, b = signal
+    print("\n== Interleave: amplitude of sample i mod 8 (dither), 0.5 V/div")
+    cases = [((a,), 1e9), ((b,), 1e9), ((a,), 500e6), ((b,), 500e6), ((a,), 250e6),
+             ((a,), 125e6), ((a, b), 500e6), ((a, b), 250e6), ((0, 1, 2, 3), 250e6)]
     for chans, rate in cases:
-        lanes = lane_count(chans)
-        depth = depths_for(lanes)[-1]
-        fs = frames(scope, settings(0.5, rate, depth, chans), 3,
-                    Trigger(source=0, level=CENTER + 50, auto=False))
-        guard = int(5e-6 * scope.rate)  # the compensation edge settles in about 2 us
-        for name, part in (("low", slice(0, depth // 2 - guard)),
-                           ("high", slice(depth // 2 + guard, depth))):
-            c = np.stack([codes(f, 0)[part][: (depth // 2 - guard) // 8 * 8] for f in fs])
-            means = [c[:, i::8].mean() for i in range(8)]
-            spread = max(means) - min(means)
-            res = check(spread <= 1, f"interleave {lanes} lanes {scope.rate / 1e6:g} MSa/s {name}")
-            print(f"{lanes} lanes {scope.rate / 1e6:7g} MSa/s {name:4s}: sd {c.std():.2f}, core "
-                  f"means " + " ".join(f"{m:7.2f}" for m in means)
-                  + f", spread {spread:.2f}  {res}")
+        for ch in chans:
+            if ch not in signal:
+                continue
+            p = scope._phase_amplitudes(ch, chans, rate, 0.5, CENTER + PER_DIV,
+                                        source=a if a in chans else ch)
+            spread = p.max() - p.min()
+            limit = 0.5 if rate == 500e6 else 1.0
+            lanes = lane_count(chans)
+            res = check(spread <= limit, f"interleave CH{ch + 1} {lanes} lanes "
+                        f"{scope.rate / 1e6:g} MSa/s: {spread:.2f} codes")
+            print(f"{lanes} lanes {scope.rate / 1e6:5g} MSa/s CH{ch + 1}: phase amplitudes "
+                  + " ".join(f"{v:7.2f}" for v in p) + f", spread {spread:.2f} (limit "
+                  f"{limit:g})  {res}")
 
 
 # --- zero (stage 105) -----------------------------------------------------------------------
@@ -213,22 +217,16 @@ def sweep_zero(scope, open_channels):
 # --- amplitude against rate (stage 105) -----------------------------------------------------
 
 def window_levels(scope, chans, rate, vdiv):
-    lanes = lane_count(chans)
-    depth = depths_for(lanes)[-1]
-    fs = frames(scope, settings(vdiv, rate, depth, chans), 3,
-                Trigger(source=chans[0], level=CENTER + round(PER_DIV / 2 / vdiv), auto=False))
-    a, b = int(8e-6 * scope.rate), int(30e-6 * scope.rate)
-    out = {}
-    for ch in chans:
-        lows = [codes(f, ch)[f.trigger_index - b:f.trigger_index - a].mean() for f in fs]
-        highs = [codes(f, ch)[f.trigger_index + a:f.trigger_index + b].mean() for f in fs]
-        out[ch] = (np.mean(highs) - np.mean(lows)) / PER_DIV * vdiv
-    return out
+    """Amplitude in volts of each channel in `chans` (dithered, Scope._phase_amplitudes)."""
+    return {ch: scope._phase_amplitudes(ch, chans, rate, vdiv,
+                                        CENTER + round(PER_DIV / 2 / vdiv),
+                                        source=chans[0]).mean() / PER_DIV * vdiv
+            for ch in chans}
 
 
 def sweep_amplitude(scope, signal):
     a, b = signal
-    print(f"\n== Amplitude against rate: CH{a + 1}, CH{b + 1}, 8 to 30 us from the edge")
+    print(f"\n== Amplitude against rate: CH{a + 1}, CH{b + 1}, 8 to 30 us from the edge, dither")
     for chans in ((a,), (b,), (a, b)):
         for vdiv in (0.5, 1.0):
             ref = window_levels(scope, chans, 25e6, vdiv)
@@ -238,7 +236,7 @@ def sweep_amplitude(scope, signal):
                 amp = window_levels(scope, chans, rate, vdiv)
                 for ch in chans:
                     err = (amp[ch] / ref[ch] - 1) * 100
-                    res = check(abs(err) <= 1, f"amplitude CH{ch + 1} {vdiv:g} V/div "
+                    res = check(abs(err) <= 0.5, f"amplitude CH{ch + 1} {vdiv:g} V/div "
                                 f"{rate / 1e6:g} MSa/s lanes {len(chans)}: {err:+.2f} %")
                     print(f"lanes {len(chans)} CH{ch + 1} {vdiv:4g} V/div {rate / 1e6:5g} MSa/s:"
                           f" {amp[ch]:.4f} V, 25 MSa/s {ref[ch]:.4f} V, {err:+6.2f} %  {res}")
@@ -343,15 +341,18 @@ def main():
     parser.add_argument("--signal", default="1,2",
                         help="The two inputs on the compensation output, for example 3,4.")
     parser.add_argument("--trim", help="Zero trim file to use.")
+    parser.add_argument("--gain", help="Gain match file to use.")
     parser.add_argument("--raw", action="store_true", help="No amplitude table (gain x1).")
     args = parser.parse_args()
     signal = tuple(sorted(int(x) - 1 for x in args.signal.split(",")))
     if len(signal) != 2 or not all(0 <= ch <= 3 for ch in signal) or signal[0] == signal[1]:
         sys.exit("--signal needs two different inputs from 1 to 4.")
-    with Scope(zero_trim_path=args.trim) as scope:
+    with Scope(zero_trim_path=args.trim, gain_match_path=args.gain) as scope:
         if args.raw:
             scope.amplitude = AmplitudeTable.unity()
-        print(f"Zero trim: {len(scope.zero_trim)} points. Amplitude table: "
+            scope.gain_match = GainMatch(scope.device_id)
+        print(f"Zero trim: {len(scope.zero_trim)} points. Gain match: "
+              f"{len(scope.gain_match)} entries. Amplitude table: "
               + ("not used" if args.raw else "valid" if scope.amplitude.valid else "unity"))
         for name in args.sweeps:
             if name == "offset":
@@ -359,7 +360,7 @@ def main():
             elif name == "gain":
                 sweep_gain(scope, signal)
             elif name == "interleave":
-                sweep_interleave(scope)
+                sweep_interleave(scope, signal)
             elif name == "timebase":
                 sweep_timebase(scope)
             elif name == "trigger":

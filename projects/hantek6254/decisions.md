@@ -118,3 +118,24 @@
   hold uncorrected codes). An EEPROM write (not allowed; the table is the factory data). A
   trim by ADC input count only (misses the 250 MSa/s change).
 * **Affects:** `device/calibration.py`, `device/scope.py`, `gui/app.py`, known gap G-05.
+
+## 90. Gain match with the full scale and fine gain registers
+
+* **Date:** 2026-11-28
+* **Decision:** `hantek6254 --gain-cal` measures, with the probe compensation output on one or
+  more inputs, for 1 and 2 ADC inputs: the HMCAD1511 full scale code (`0x55`) of each channel
+  and range group that gives the 25 MSa/s amplitude, and a fine gain code (`0x34`–`0x37`) for
+  each of the 8 branches. It saves them in `%LOCALAPPDATA%\hantek6254\gain-match.json`.
+  With two channels at 500 MSa/s the shared `0x55` is the mean of their codes. cmd `0x1E` stays
+  ×1, except for a rest of 0.8 % or more (code limit, or two channels with codes far apart).
+  The branch codes are shared by all channels: a new run uses the mean of the old and new
+  codes. A channel without a match keeps the table ratio (§70).
+* **Why:** Both registers act before the 8-bit codes and change the gain smoothly (measured).
+  cmd `0x1E` acts on the codes and truncates: a stream factor of 0.1–0.5 % changes no code, so
+  the first design (stream factors in cmd `0x1E`) could not converge. Measured results: the
+  amplitude at 500 MSa/s and 1 GSa/s is within 0.3 % of 25 MSa/s (was −7.7 % without and
+  +2.6 % with the table ratio), and the core spread is 0.1–0.4 code (was 1.4–1.8).
+* **Rejected options:** Stream factors in cmd `0x1E` (truncation). A gain per range group in
+  cmd `0x1E` (same problem; and the groups differ by ≤ 1 full scale code). Branch codes per
+  channel (more data and configurations; the shared codes leave ≤ 0.6 code).
+* **Affects:** `device/calibration.py`, `device/scope.py`, `gui/app.py`, known gap G-06.

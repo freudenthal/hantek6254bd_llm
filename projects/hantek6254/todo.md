@@ -7,14 +7,14 @@
 ## Current state
 
 * **Active stage:** none.
-* **Last action:** 2026-11-28: stage 105 complete. Amplitude table (EEPROM `0x1B00`) with
-  cmd `0x1E` stream gains; zero trim with `hantek6254 --zero-cal`. G-05 closed; G-06
-  narrowed; G-08 new.
-* **Next action:** The user chooses the next stage from `backlog.md` (106 gain match, or 110
-  packaging). The zero trim of all four channels is saved (user run, `accuracy zero` PASS).
-* **Verification:** 2026-11-28, `uv run pytest -q` in `hantek6254\`: 215 passed in 3.66 s.
-  Hardware: `accuracy` with the trim (known FAILs G-06, G-08). `guilive` step 7 frame rate is
-  still not verified (stage 100).
+* **Last action:** 2026-11-28: stage 106 complete. Gain match (`hantek6254 --gain-cal`):
+  register `0x55` per channel and HMCAD1511 fine gain per branch. CH1–CH4 matched.
+  G-06 closed; G-09 new; G-07 narrowed (CH3, CH4 gain verified).
+* **Next action:** The user chooses the next stage from `backlog.md` (107 4-input gain
+  match, or 110 packaging).
+* **Verification:** 2026-11-28, `uv run pytest -q` in `hantek6254\`: 234 passed in 5.79 s.
+  Hardware: `accuracy` with the trim and the match (known FAILs G-08, G-09). `guilive`
+  step 7 frame rate is still not verified (stage 100).
 * **Blocked on:** nothing.
 * **Uncommitted work:** none.
 
@@ -33,6 +33,7 @@
 | stage-090-measure-export-replay | Measurements, export, and replay | COMPLETE | 2026-11-28 |
 | stage-100-hardware-validation | Hardware validation | COMPLETE | 2026-11-28 |
 | stage-105-accuracy-corrections | Accuracy corrections | COMPLETE | 2026-11-28 |
+| stage-106-gain-match | Gain match per data stream | COMPLETE | 2026-11-28 |
 
 ## Key commands
 

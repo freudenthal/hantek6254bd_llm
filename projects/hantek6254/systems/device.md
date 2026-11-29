@@ -1,6 +1,6 @@
 # hantek6254 — system: device
 
-**Updated:** 2026-11-28 (stage 105)
+**Updated:** 2026-11-28 (stage 106)
 **Cap:** 40 KB.
 
 ## Files
@@ -14,7 +14,9 @@
   `Scope`.
 * `hantek6254/src/hantek6254/device/calibration.py` — `Calibration`, `CalibrationError`,
   `block_start()` (stage 060); `AmplitudeTable`, `stream_channels()`, `gain_packet()`,
-  `ZeroTrim`, `default_trim_path()`, `Calibration.codes_per_step()` (stage 105).
+  `ZeroTrim`, `default_trim_path()`, `Calibration.codes_per_step()` (stage 105);
+  `GainMatch`, `branch_errors()`, `fine_gain_writes()`, `default_gain_path()`, `BRANCH_PHASES`,
+  `FULL_SCALE` (stage 106).
 * `hantek6254/src/hantek6254/device/__init__.py` — exports.
 * `hantek6254/tests/test_timing.py`, `hantek6254/tests/test_scope.py`,
   `hantek6254/tests/test_calibration.py` — unit tests.
@@ -48,6 +50,16 @@ apply a probe factor (stage 060). Position control: only the calibration midpoin
   change (`decisions.md` §70, §80). `calibrate_zero(progress, channels)` measures the trim
   with the inputs open (raises `CaptureError` if an input is not at 0 V) and returns a
   `ZeroTrim` with `residual`. The GUI passes `default_trim_path()`.
+* Stage 106: `Scope(gain_match_path=...)` loads a `GainMatch` (same rules as the zero trim).
+  `initialize_frontend()` writes fine gains 0. `apply()` writes `0x55` =
+  `GainMatch.fullscale_code()` and the branch fine gains for 1 and 2 ADC inputs (default 25,
+  48, 63 and 0 without a match), and cmd `0x1E` from `stream_gains()`: ×1 for a matched
+  channel unless the rest is ≥ 0.8 %, else the table ratio. `calibrate_gain(progress)` finds
+  the signal channels and range groups (1.5–8 divisions), fits `0x55` from two points and one
+  refinement against 25 MSa/s, fits the branch codes on the mean of all signal channels (3
+  passes), measures the second input factor, and checks. `_phase_amplitudes()` is the dithered
+  measurement (8 frames, offset DAC over one code, 8–30 µs from the edge). The GUI and
+  `--zero-cal` pass `default_gain_path()`.
 * `Settings(ranges, coupling, rate, depth, channels)`. `ranges` are volts per division from
   `RANGES` (2 mV to 10 V). `coupling` is `"DC"` or `"AC"`. `channels` is a sorted tuple of
   0-based inputs. `depth` must be in `depths_for(lane_count(channels))`.
@@ -93,7 +105,8 @@ apply a probe factor (stage 060). Position control: only the calibration midpoin
 * Stage 105: cmd `0x1E` = 4 stream gains (×1024) and offsets; the FPGA truncates after the
   multiply. Streams: 4 ADC inputs = lanes; 2 inputs = 0, 1 first input and 2, 3 second; 1 input
   = 4 interleaved phases. Amplitude with the table ratio: within −0.2 to +2.6 % at 500 MSa/s
-  and 1 GSa/s (G-06).
+  and 1 GSa/s. Stage 106: cmd `0x1E` cannot correct below 0.8 % (it acts on the 8-bit codes);
+  the gain match uses `0x55` and the fine gains: within 0.5 %, core spread ≤ 0.6 code (G-09).
 
 ## Users
 

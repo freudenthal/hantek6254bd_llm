@@ -53,12 +53,29 @@ by up to 1. Stream k: 4 ADC inputs = lane k; 2 ADC inputs = streams 0, 1 for the
 2, 3 for the second; 1 ADC input = all 4 streams, interleaved samples (a gain on one stream
 changes the amplitude by 1/4).
 
+Measured (stage 106): the multiply acts on the 8-bit codes. An output code changes only when
+(gain/1024 − 1) × (code − zero) passes half a code, so a gain within about 0.8 % of 1024
+changes nothing at an amplitude of 100 codes (1025–1028: no change; 1032: +1 code). An offset
+DAC dither does not help: the input steps are whole codes. Sample phases (index mod 8) of each
+stream: 1 ADC input stream k = {2k, 2k+1}; 2 ADC inputs stream 0 = {0, 1, 4, 5}, stream 1 =
+{2, 3, 6, 7} (streams 2, 3 the same for the second input). A gain of +17 % on one stream at
+500 MSa/s or 1 GSa/s makes about half of the rising-edge triggers start on a falling edge;
+gains within 3 % of each other did not (0 of 12).
+
 ## 40. ADC mode and full scale
 
 * Channel mode from `(channel set, time base)` (code at `0x10001900`): 3–4 channels → 4 inputs;
   2 channels → 2 inputs at time base index ≤ 7, else 4; 1 channel → 1 input at index ≤ 6, 2 at
   index 7, else 4. That is, 1 input only at 1 GSa/s and 2 inputs only at 500 MSa/s. The product
   does the same (`adc_inputs = min(4, 8 // multiplier)`).
+* Measured (stage 106): `0x55` is a smooth full scale control. One code up lowers the gain
+  by 0.23–0.26 % (1 GSa/s: code 0 +0.4 %, code 63 −14.4 % against 25 MSa/s on CH1). It acts
+  before the 8-bit codes.
+* Measured (stage 106): fine gain registers `0x34`–`0x37`, two 7-bit two's complement codes
+  each (low byte, high byte), one per branch 1–8. +63 ≈ +0.85 %, −64 ≈ −0.77 %, about
+  0.012 % per step. Register `0x33` = 3 (start-up) enables them. Branch → sample phase
+  (index mod 8): 1 ADC input: 1→0, 2→2, 3→5, 4→7, 5→3, 6→1, 7→6, 8→4. 2 ADC inputs: 1→{0, 4},
+  2→{2, 6}, 3→{1, 5}, 4→{3, 7} for the first input; 5–8 the same for the second.
 * `dsoHTADCCHModGain` writes HMCAD1511 `0x55` for the mode. PCB version 0 (default): 25, 48,
   63 for 1, 2, 4 inputs. PCB 105: 0, 10, 55. PCB 106: code = clamp(trunc(32.5 + 333.33 ×
   (1 − x)), 0, 63) with x = 1.1, 1.08, 0.95.
