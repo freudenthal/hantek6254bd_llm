@@ -3,7 +3,7 @@ r"""guishot: render the main window offscreen and measure the frame rate (stage 
 Run from the workspace root (no scope needed):
     uv run --project hantek6254 python .llm\instruments\guishot\guishot.py [out.png]
 
-1. Open MainWindow with the simulated device, offscreen, 1100 x 650.
+1. Open MainWindow with the simulated device, offscreen, 1400 x 760.
 2. Single: wait for one frame. Save the window to a PNG (default
    .llm\scratch\guishot\window.png). Look at it: 4 traces, legend, buttons, status bar.
 3. Run for 2 s. Print the frame count and frames per second. Stop and close.
@@ -42,7 +42,7 @@ def main():
     app = QApplication.instance() or QApplication(sys.argv[:1])
     pg.setConfigOptions(antialias=True)
     window = MainWindow()
-    window.resize(1300, 700)
+    window.resize(1400, 760)
     window.show()
     ok = wait(lambda: window.device_ready, 5)
     window.single_button.click()

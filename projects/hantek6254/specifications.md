@@ -25,11 +25,12 @@ Operate a Hantek 6254BD on Windows 11 with Memory Integrity on. Supply these ite
 
 ## 20. Environment, build, and execution
 
-* **Verification command:** `uv run pytest -q`. Run it in `hantek6254\`. Stage 080 result:
-  126 passed, 2.58 s test time.
+* **Verification command:** `uv run pytest -q`. Run it in `hantek6254\`. Stage 090 result:
+  180 passed, 4.0–4.5 s test time.
 * **Build command:** `uv sync`. Run it in `hantek6254\`. It makes `hantek6254\.venv`.
 * **Run command:** `uv run hantek6254`. Run it in `hantek6254\`. It uses the real scope.
-  `uv run hantek6254 --simulated` uses the simulated device.
+  `uv run hantek6254 --simulated` uses the simulated device. `uv run hantek6254 <file.hk6254>`
+  opens a record at start.
 * **Toolchain and versions:**
   * Windows 11 Pro 10.0.26200, x64. Memory Integrity on.
   * Python 3.12.0 at `C:\Program Files\Python312\python.exe`.
@@ -66,7 +67,8 @@ Stage 040 made `src\hantek6254\usb\` and `tests\fake_usb.py`, `tests\test_transp
 made `device\calibration.py`, `src\hantek6254\acquisition\` (decode, interface, simulated
 device), and `tests\test_calibration.py`, `tests\test_decode.py`, `tests\test_simulated.py`. Stage 070
 made `src\hantek6254\gui\`, `tests\test_gui.py`, `README.md`, and the `hantek6254` script entry.
-Stage 080 made `gui\controls.py` and `tests\test_controls.py`. The other subpackages are planned.
+Stage 080 made `gui\controls.py` and `tests\test_controls.py`. Stage 090 made
+`src\hantek6254\analysis\`, `gui\cursors.py`, `tests\test_measure.py`, `tests\test_records.py`.
 
 ```
 hantek6254\

@@ -1,6 +1,6 @@
 # hantek6254 — system: GUI
 
-**Updated:** 2026-11-28 (stage 080)
+**Updated:** 2026-11-28 (stage 090)
 **Cap:** 40 KB.
 
 ## Files
@@ -8,23 +8,25 @@
 * `hantek6254/src/hantek6254/gui/worker.py` — `AcquisitionWorker`, states `STOPPED`,
   `RUNNING`, `SINGLE`, `AUTO_TIMEOUT_S`, `describe()`.
 * `hantek6254/src/hantek6254/gui/controls.py` — `ControlPanel`, `TIMEBASES`, `timebase_rate()`,
-  `trigger_code()`, `DEPTH`, `PROBES`, `DIVISIONS_X`, `DIVISIONS_Y`, `CHANNEL_COLORS`,
-  `format_volts()`, `format_rate()`, `format_seconds()`.
-* `hantek6254/src/hantek6254/gui/window.py` — `MainWindow`, `DEFAULT_SETTINGS`,
-  `DEFAULT_TRIGGER`, `DEFAULT_LEVEL`.
+  `trigger_code()`, `DEPTH`, `PROBES` (1, 10, 100), `POSITION_LIMIT`, `DIVISIONS_X`,
+  `DIVISIONS_Y`, `CHANNEL_COLORS`, `format_volts()`, `format_rate()`, `format_seconds()`,
+  `format_si()`.
+* `hantek6254/src/hantek6254/gui/cursors.py` — `Cursors` (group box and plot lines), modes
+  `OFF`, `TIME`, `VOLTAGE`.
+* `hantek6254/src/hantek6254/gui/window.py` — `MainWindow`, `Capture`, `DEFAULT_SETTINGS`,
+  `DEFAULT_TRIGGER`, `DEFAULT_LEVEL`, `COLUMNS`, `MEASURE_INTERVAL_S`.
 * `hantek6254/src/hantek6254/gui/app.py` — `main(argv)`. Script entry `hantek6254` in
   `pyproject.toml`.
-* `hantek6254/tests/test_gui.py` — offscreen GUI tests. `hantek6254/tests/test_controls.py` —
-  timebase, trigger code, and label functions.
+* `hantek6254/tests/test_gui.py`, `hantek6254/tests/test_controls.py`.
 * `hantek6254/README.md` — end-user documentation.
 * `.llm/instruments/guishot/guishot.py` — offscreen render and frame rate, simulated device.
 * `.llm/instruments/guilive/guilive.py` — offscreen window checks on the real scope.
 
 ## Responsibility
 
-Show the 4 channels. Give Run, Stop, Single, and the controls for channels, timebase, and
-trigger. All device I/O is in the worker thread (I-04). Find a missing or lost scope and connect
-again.
+Show the 4 channels, Run, Stop, Single, the controls, the measurement table, and the cursors.
+Save, open (replay), and export records. All device I/O is in the worker thread (I-04). Find a
+missing or lost scope and connect again.
 
 ## Threads and signals
 
@@ -35,9 +37,7 @@ again.
   `QMetaObject.invokeMethod(worker, "shutdown", BlockingQueuedConnection)`, then
   `thread.quit()` and `thread.wait(3000)`. `closeEvent` calls `shutdown()`.
 * Worker → GUI: `opened(rate)`, `closed(message)`, `configured(rate)`,
-  `frame_ready(Waveform, scales)`, `state_changed(str)`, `failed(str)`. `scales` is the volts
-  per division at the probe tip of the frame's own settings, so a frame from before a change is
-  drawn correctly.
+  `frame_ready(Frame, Waveform, probes)`, `state_changed(str)`, `failed(str)`.
 * The worker makes its timers in the first `open_device()`, so they belong to the worker
   thread. Poll timer: 5 ms, `PreciseTimer`. Retry timer: single shot, `retry_ms` (2000).
 * Tick: if no frame is pending, arm (if not armed) and poll. A ready frame is decoded and kept
@@ -54,45 +54,72 @@ again.
 * `MainWindow(device_factory=SimulatedScope, settings=DEFAULT_SETTINGS,
   trigger=DEFAULT_TRIGGER, probes=(1, 1, 1, 1), device_name="Simulated device",
   timebase=0.5e-3, level=1.0, retry_ms=2000)`. The factory is called in the worker thread. The
-  control panel computes the rate from the timebase; `settings.rate` is not used.
-* Defaults: CH1–CH4, 1 V/div, DC, ×1, 0.5 ms/div (816.99 kSa/s), depth 4096, rising trigger on
-  CH1 at 1 V, Auto.
-* `ControlPanel.changed(Settings, Trigger, probes)` after each user change. V/div lists show
-  `RANGES × probe`. The last channel cannot be turned off. If the trigger source is turned off,
-  the source moves to the first enabled channel. A probe change on the source channel scales
-  the level, so the level stays at the same place on the screen. The level is clamped to ±5
-  divisions.
-* `timebase_rate(tdiv, lanes, depth=4096)`: the highest rate ≤ `depth / (10 × tdiv)`, or
-  `max_rate(lanes)`. `TIMEBASES`: 1-2-5 from 5 ns to 100 ms per division.
-* `trigger_code(volts, vdiv, probe)`: `volts_to_code()` clamped to 0–255.
-* Plot: y in divisions, fixed ±5, a tick at each division. x fixed at ±5 divisions of the
-  timebase, a labelled tick at each division, no SI prefix. Mouse pan, zoom, menu, and the
-  auto-range button are off. Dashed vertical line at time 0. Dashed horizontal level line in the
-  source colour, movable, bounds ±5 div; `sigPositionChangeFinished` sets the level.
-* Legend `CHn <V>/div` (empty text for an off channel). Colours CH1 yellow, CH2 cyan, CH3
-  magenta, CH4 green.
+  control panel computes the rate; `settings.rate` is not used.
+* Defaults: CH1–CH4, 1 V/div, DC, ×1, position 0, 0.5 ms/div (816.99 kSa/s), depth 4096,
+  horizontal position 0, rising trigger on CH1 at 1 V, Auto.
+* `ControlPanel.changed(Settings, Trigger, probes)` after each user change that changes the
+  settings. `view_changed()` after a vertical position change (view only, no configure).
+  V/div lists show `RANGES × probe`. The last channel cannot be turned off. If the trigger
+  source is turned off, the source moves to the first enabled channel. A probe change on the
+  source channel scales the level. The level is clamped to ±5 divisions.
+* Depth list: `depths_for(lanes)`. A channel change that makes the depth too large selects the
+  largest valid depth. Horizontal position: divisions, ±50, step 0.5; `center_time()` =
+  position × time/div. Vertical position: divisions, ±5, step 0.1, for each channel.
+* `timebase_rate(tdiv, lanes, depth=4096, position=0)`: the highest rate ≤
+  `depth / ((10 + 2 |position|) × tdiv)`, or `max_rate(lanes)`. The record (trigger at the
+  centre) covers the screen at any position.
+* `set_values(settings, timebase, source, falling, level, probes)`: show a record's settings
+  (nearest time/div, position 0), then one `changed`.
+* Plot: y in divisions, fixed ±5. Trace y = volts / (V/div now) + vertical position. The last
+  capture is drawn again after each control change, so a stopped trace or a replay follows
+  V/div and position. x = centre ± 5 div, a labelled tick at each division, no SI prefix.
+  Curves: `setDownsampling(auto=True, method="peak")`, `setClipToView(True)`. Dashed line at
+  time 0. Level line = level / scale + position of the source; bounds = the screen part of
+  ±5 div around the position.
+* Legend `CHn <V>/div` and `+x.x div` if the position is not 0.
+* Measurement table under the plot: rows CH1–CH4 (rows of off channels hidden), columns Vpp,
+  Max, Min, Mean, RMS, Freq, Period, and "Clipped". `format_si()` with 4 digits. Resolution
+  for the frequency: 2 codes. While Running: at most every 0.25 s; at once in Single, at Stop,
+  after a control change when not Running, and at replay.
+* Cursors group (under the control panel): mode Off / Time / Voltage, channel (Voltage only),
+  readout t1, t2, Δt, 1/Δt or V1, V2, ΔV. New lines at ±2 div. Time lines move into the view
+  when the view leaves them. Volt values use the V/div and position of now.
+* File menu: Open record (Ctrl+O), Save record (Ctrl+S), Export CSV (Ctrl+E), Quit. Save and
+  Export are off until a capture exists. `Capture(wave, record)`: a live frame becomes a
+  `Record` with the trigger source, edge, level, and time/div at its arrival. A missing
+  extension is added. Errors: status bar `Error: ...` and `QMessageBox.warning`.
+* `open_record(path)`: load (error → warning, no change), Stop, `set_values()`, draw, state
+  label `Replay: <name>`, rate of the record. Frames that arrive while `replay_name` is set are
+  dropped. Run or Single clears it.
 * Buttons: no device → all off. Stopped: Run and Single on. Running or Single: Stop on.
-* Status bar: state ("Opening device", "Stopped", "Running", "Single", "No device"), sample
-  rate, "Triggered" / "Not triggered", frame count, frames per second, message (`Error: ...`,
-  or `<closed message> Trying again.`).
-* `main(argv)`: the real `Scope` (title "Hantek 6254BD — USB"), or `--simulated`. Window
-  1300 × 700. Returns the `app.exec()` code.
+* Status bar: state ("Opening device", "Stopped", "Running", "Single", "No device",
+  "Replay: ..."), sample rate, "Triggered" / "Not triggered", frame count, frames per second,
+  message.
+* `main(argv)`: the real `Scope` (title "Hantek 6254BD — USB"), or `--simulated`; optional
+  record path. Window 1400 × 760, `WA_DeleteOnClose`. Side panel 380 px.
 
 ## Notes
 
 * Offscreen rendering on Windows needs `QT_QPA_FONTDIR=C:/Windows/Fonts`, or the text shows as
   boxes. The tests do not check text rendering, so they do not set it.
 * Use `time.perf_counter` for short intervals. `time.monotonic` on Windows has a resolution of
-  about 15.6 ms. It limited the stage 070 frame rate to 21.5 frames/s.
-* The scope reports "ready" only at the third status poll after arm (stage 080, 2 polls without
-  a frame before every frame). Thus the worker polls during the frame interval.
-* A disconnect is found only by a USB transfer. When Stopped, the worker does no transfer, so
-  the window shows "No device" only at the next Run or Single.
+  about 15.6 ms.
+* The scope reports "ready" only at the third status poll after arm (stage 080). Thus the
+  worker polls during the frame interval.
+* A disconnect is found only by a USB transfer. When Stopped, the window shows "No device" only
+  at the next Run or Single.
+* With `setClipToView(True)`, `curve.getData()` gives only the visible points. Tests and
+  instruments use `curve.getOriginalDataset()`.
+* A `MainWindow` deleted by Python garbage collection can print "wrapped C/C++ object of type
+  ViewBox has been deleted" (pyqtgraph legend anchor). The test fixture calls `deleteLater()`;
+  the app sets `WA_DeleteOnClose`.
+* Frame rate at depth 16384 × 4 channels on the scope: 28.5 frames/s (stage 090).
 
 ## Depends on
 
 * `hantek6254.acquisition` (`systems/acquisition.md`): `decode()`, `volts_to_code()`,
   `ScopeDevice`, `SimulatedScope`.
+* `hantek6254.analysis` (`systems/analysis.md`): `measure()`, `Record`, `RecordError`.
 * `hantek6254.device` (`systems/device.md`): `Scope`, `Settings`, `Trigger`, `CaptureError`,
   timing functions. `hantek6254.usb.TransportError`.
 * PyQt6 6.12.1 (Qt 6.12.0), pyqtgraph 0.14.0.

@@ -56,6 +56,15 @@ apply a probe factor (stage 060). Position control: only the calibration midpoin
 
 ## Behaviour on the scope (stage 050)
 
+* Stage 090: in a full-memory record (depth × lanes = 65536) the scope writes 8 bytes after the
+  reported end address. These overwrite the oldest bytes. `start_address()` starts such a record
+  at `end_addr + FULL_MEMORY_OVERRUN` (8). Before the fix, the first 8 bytes were the newest
+  data (a false edge, frequency 8–10 % high). Measured with 1 and 4 lanes at 3.2–125 MSa/s.
+  hantek6254bd-mac does not do this.
+* Stage 090: trigger index minus edge crossing (code 153): within ±0.6 samples at 1.6–12.5
+  MSa/s (all depths, full memory included); at 31–250 MSa/s errors of up to one sample group
+  (4 or 8 samples) at every depth. Stage 100 checks the 142 ns delay and the phase byte.
+
 * The first frame after `open()` can hold a transient (wrong levels for part of the record).
   Later frames, and frames after a range change, are clean. The upstream delays are the same.
 * At 2 V/div the trace has an offset of about +3 codes. At 2 mV/div an open input sits about

@@ -7,12 +7,12 @@
 ## Current state
 
 * **Active stage:** none.
-* **Last action:** 2026-11-28: stage 080 complete. `uv run hantek6254` uses the real scope
-  with channel, timebase, and trigger controls, and connects again after a disconnect.
-  `--simulated` uses the simulator. Product `6974d8b`.
-* **Next action:** Write stage 090 (measurements, export, replay) from `backlog.md`.
-* **Verification:** 2026-11-28, `uv run pytest -q` in `hantek6254\`: 126 passed in 2.58 s.
-  Hardware: `voltcheck`, `guilive --replug` PASS. `guishot` PASS.
+* **Last action:** 2026-11-28: stage 090 complete. Measurements, cursors, depth, horizontal
+  and vertical position, record save and open (replay), CSV export. Full-memory record fix
+  (start = end + 8). Product `3ba9876`.
+* **Next action:** Write stage 100 (hardware validation) from `backlog.md`.
+* **Verification:** 2026-11-28, `uv run pytest -q` in `hantek6254\`: 180 passed in 4.02 s.
+  Hardware: `guilive` steps 1–12 PASS. `guishot` PASS.
 * **Blocked on:** nothing.
 * **Uncommitted work:** none.
 
@@ -28,6 +28,7 @@
 | stage-060-calibration-simulator | Calibration decode and simulated device | COMPLETE | 2026-11-28 |
 | stage-070-gui-shell | GUI shell | COMPLETE | 2026-11-28 |
 | stage-080-gui-live | GUI live acquisition | COMPLETE | 2026-11-28 |
+| stage-090-measure-export-replay | Measurements, export, and replay | COMPLETE | 2026-11-28 |
 
 ## Key commands
 

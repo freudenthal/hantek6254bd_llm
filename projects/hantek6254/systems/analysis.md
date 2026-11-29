@@ -1,0 +1,59 @@
+# hantek6254 — system: analysis
+
+**Updated:** 2026-11-28 (stage 090)
+**Cap:** 40 KB.
+
+## Files
+
+* `hantek6254/src/hantek6254/analysis/measure.py` — `Measurement`, `measure()`, `frequency()`,
+  `rising_crossings()`, `HYSTERESIS`.
+* `hantek6254/src/hantek6254/analysis/records.py` — `Record`, `RecordError`, `EXTENSION`,
+  `MAX_FILE_SIZE`, `RECORD_PROBES`.
+* `hantek6254/src/hantek6254/analysis/__init__.py` — exports.
+* `hantek6254/tests/test_measure.py`, `hantek6254/tests/test_records.py`.
+
+## Responsibility
+
+Measure one channel of a record. Save and load record files (`.hk6254`) in the format of
+hantek6254bd-mac `waveform.py` (references §54). Write CSV. No Qt, no USB.
+
+## Inputs and outputs
+
+* `measure(volts, rate, resolution=0.0, clipped=False) -> Measurement`: `maximum`, `minimum`,
+  `mean`, `rms`, `frequency` (Hz or None), `clipped`; properties `peak_to_peak`, `period`. All
+  samples of the record. Mean and RMS are not cycle values.
+* `frequency()`: rising crossings of the mid level `(max + min) / 2`. A crossing counts only
+  after the signal was below `mid − 10 % Vpp` and goes above `mid + 10 % Vpp`. Crossing time by
+  linear interpolation. Frequency = (crossings − 1) × rate / (last − first). None if fewer than
+  2 crossings or Vpp ≤ `resolution` (the GUI gives 2 ADC codes). numpy only, no Python loop
+  over samples.
+* `Record(raw, rate, scales, probes, couplings, source, slope, level, trigger_index, time_div,
+  channels, average=None, averages=1)`. `scales` are V/div at the BNC. `level` is volts at the
+  probe tip (upstream `scope.py`: threshold `128 + 25 × level / (scale × probe)`). `channels`
+  and `source` are 0-based; the file has 1-based `channels` and a 0-based `source`.
+* `Record.from_frame(frame, probes, trigger, level, time_div)`. If the trigger source is not in
+  the frame, the first channel is the source.
+* `Record.waveform()` → `Waveform` (averaged codes if the file has them). `Record.settings` →
+  `Settings`.
+* `save(path)`: compact JSON, `allow_nan=False`, temporary file in the same folder, then
+  `os.replace`. Keys: the upstream keys only (upstream `Waveform(**data)` refuses other keys).
+  `version` 1 if the channels are 1..n and n ≠ 3, else 2. Probes are written as int if whole.
+* `load(path)`: limit 8 MB; all upstream checks (version, channels, base64, depth in `DEPTHS`,
+  memory, rate 0–1 GHz, time/div 0–1000 s, finite level, source, slope, trigger index, 4
+  scales/probes/couplings, values in `RANGES`, probes 1/10/100, AC/DC, averages 1–64 with
+  `average` codes 0–255). Unknown keys are refused. Errors: `RecordError` with the file name.
+* `write_csv(path)`: header `time_s`, `CHn_V` (or `CHn_avg_V`), `CHn_code`; one row for each
+  sample; time 0 = trigger index, or depth / 2.
+
+## Notes
+
+* The upstream sample `SAMPLE-CH1-CH2.hk6254` header: rate 801282.05, scales 0.1/0.2/0.5/0.5,
+  probes 1, DC, source 0, Rising, level 0.11, trigger index 2050, time/div 0.0002, version 1,
+  channels 1–4, depth 4096. `test_records.py` uses these values. The file itself is not in the
+  repository and was not loaded (it was read through a web fetch only).
+* A record saved by this application: 22094 bytes at 4 channels × 4096.
+
+## Depends on
+
+* `hantek6254.acquisition.decode` (`Waveform`, `codes_to_volts`, `CENTER`, `CODES_PER_DIV`).
+* `hantek6254.device` (`Frame`, `Settings`, `Trigger`, `DEPTHS`, `MEMORY`, `RANGES`).
