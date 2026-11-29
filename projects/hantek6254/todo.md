@@ -7,13 +7,13 @@
 ## Current state
 
 * **Active stage:** none.
-* **Last action:** 2026-11-28: stage 115 complete. Mouse wheel zoom, drag scroll, "Reset
-  zoom" and double-click on the time axis (`gui/view.py`). The user confirmed it on the
-  scope. Before: stage 110 (launcher, shortcuts installed on this PC).
-* **Next action:** The user chooses: backlog 120 (signal generator), or a DC check with a
-  multimeter for the absolute gain (not in the backlog yet).
-* **Verification:** 2026-11-28, `uv run pytest -q` in `hantek6254\`: 257 passed in 7.48 s.
-  Hardware: `guilive` 12 of 12 PASS (Run 28.3 frames/s). `accuracy` (stage 107): `--signal
+* **Last action:** 2026-11-28: stage 120 complete. `Scope.set_generator()` (sine, square,
+  ramp, DC, ≤ 25 MHz, ±3.5 V) from the vendor DLL code (§60); loopback with Gen Out on CH1.
+  G-12 new (amplitude −5 %, offset +3.5 %). Before: stage 115 (time zoom).
+* **Next action:** The user chooses: backlog 125 (GUI generator panel), or a DC check with a
+  multimeter (absolute scope gain; it also settles G-12). Not in the backlog yet.
+* **Verification:** 2026-11-28, `uv run pytest -q` in `hantek6254\`: 276 passed in 9.33 s.
+  Hardware: `gencheck` all PASS; `guilive` 12 of 12 PASS (stage 115, Run 28.3 frames/s). `accuracy` (stage 107): `--signal
   1,2` all PASS; `--signal 3,4` all PASS except 3 marginal trigger cases (G-11).
 * **Blocked on:** nothing.
 * **Uncommitted work:** none.
@@ -37,6 +37,7 @@
 | stage-107-four-input-gain-match | Gain match for 4 ADC inputs | COMPLETE | 2026-11-28 |
 | stage-110-launcher | Launcher | COMPLETE | 2026-11-28 |
 | stage-115-time-zoom | Zoom and scroll on the time axis | COMPLETE | 2026-11-28 |
+| stage-120-generator | Signal generator output (protocol and device) | COMPLETE | 2026-11-28 |
 
 ## Key commands
 

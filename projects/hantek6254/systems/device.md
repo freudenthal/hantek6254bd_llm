@@ -1,6 +1,6 @@
 # hantek6254 — system: device
 
-**Updated:** 2026-11-28 (stage 107)
+**Updated:** 2026-11-28 (stage 120)
 **Cap:** 40 KB.
 
 ## Files
@@ -18,19 +18,25 @@
   `GainMatch`, `branch_errors()`, `fine_gain_writes()`, `default_gain_path()`, `BRANCH_PHASES`,
   `FULL_SCALE` (stage 106); `lane_order()`, `GainMatch.inputs`, 4-input `BRANCH_PHASES`
   (stage 107).
+* `hantek6254/src/hantek6254/device/generator.py` (stage 120) — `GeneratorSettings`,
+  `GeneratorError`, `WAVES`, `FREQUENCY_MAX`, `OUTPUT_MAX`, `dds_scale()`, `frequency_word()`,
+  `amplitude_word()`, `offset_word()`, `wave_points()`, `cmd_on_off()`, `cmd_control()`,
+  `cmd_parameters()`, `cmd_download()`. Pure functions.
 * `hantek6254/src/hantek6254/device/__init__.py` — exports.
 * `hantek6254/tests/test_timing.py`, `hantek6254/tests/test_scope.py`,
-  `hantek6254/tests/test_calibration.py` — unit tests.
+  `hantek6254/tests/test_calibration.py`, `hantek6254/tests/test_generator.py` — unit tests.
 * `.llm/instruments/capturecheck/capturecheck.py` — hardware check.
 * `.llm/instruments/accuracy/accuracy.py` — offset, gain, interleave, time base, and trigger
   index sweeps (stage 100).
+* `.llm/instruments/gencheck/gencheck.py` — generator loopback checks (stage 120).
 
 ## Responsibility
 
 Set the scope front end, ADC routing, sample rate, depth, and edge trigger. Arm, poll, and read
 one raw frame of uint8 codes per channel. Port of hantek6254bd-mac `bench_driver.py`
 (references/hantek6254bd-mac.md §40 to §53). It does not convert codes to volts and does not
-apply a probe factor (stage 060). Position control: only the calibration midpoint.
+apply a probe factor (stage 060). Position control: only the calibration midpoint. Stage 120:
+set the signal generator output.
 
 ## Inputs and outputs
 
@@ -125,6 +131,22 @@ apply a probe factor (stage 060). Position control: only the calibration midpoin
   input 1 reads +0.2 to +0.55 %. A channel on two ADC inputs (upstream 3-channel order) read
   1 % high (CH3).
 
+## Signal generator (stage 120)
+
+* `Scope.set_generator(GeneratorSettings)`: validate, then send only what changed since the
+  last call: `cmd_control(0)` (first call), `cmd_parameters()` (frequency, amplitude, offset,
+  wave; also at each switch on), the wave download (wave or duty changed), on/off. The
+  first call after `open()` sends all; a first call with `enabled=False` sends off.
+* `GeneratorSettings(wave="sine", frequency=1000, amplitude=1.0, offset=0.0, duty=0.5,
+  enabled=False)`. Waves sine, ramp, square, dc. 0 < f ≤ 25 MHz; amplitude 0–3.5 V (peak);
+  amplitude + |offset| ≤ 3.5 V (DC: |offset|); duty 0.01–0.99.
+* `open()` sets `dds_scale` (EEPROM `0x15E0`, read in the start-up) and `fpga_version`. It
+  sends no generator command: the output keeps the state of the last session.
+  `generator` is None (not known) after `open()` and `close()`.
+* `SimulatedScope.set_generator()` validates and keeps the settings; no output.
+* Measured: frequency +245 ppm; amplitude 3–8 % low; offset +3.5 % (G-12); amplitude falls
+  above about 2 MHz (−13 dB at 25 MHz).
+
 ## Users
 
 * `hantek6254.acquisition` (`systems/acquisition.md`) decodes frames and simulates this
@@ -134,4 +156,4 @@ apply a probe factor (stage 060). Position control: only the calibration midpoin
 
 * `hantek6254.usb.Transport` (`systems/usb-transport.md`).
 * Protocol: `.llm/references/hantek6254bd-mac.md` §40 to §53, §60;
-  `.llm/references/hantek-sdk.md` (amplitude table, cmd `0x1E`).
+  `.llm/references/hantek-sdk.md` (amplitude table, cmd `0x1E`, §60 generator).

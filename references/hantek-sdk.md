@@ -89,3 +89,55 @@ gains within 3 % of each other did not (0 of 12).
 The DLL sets the position with the offset DAC from the main table (see libhantek6xx4 §42). The
 main table has data only in the blocks for 100 mV, 1 V, and 10 V. Measured (stage 105): the
 code changes by 0.77–0.84 × (255 / pair span × range ratio) for one DAC step.
+
+## 60. Signal generator (DDS)
+
+Read on 2026-11-28 (stage 120) from `Dll/x86/HTHardDll.dll`, for interoperability. Values
+marked "measured" were checked with the generator output on CH1 (`gencheck`). libhantek6xx4
+and hantek6254bd-mac do not control the generator.
+
+* Every `dds*` function sends ordinary bulk commands through the send helper `0x10001a80`
+  (begin command `0F 03 03 03`, ping, bulk OUT; as `Transport.bulk_write()`).
+* The DLL keeps per device: control word (block `+0x4A`), amplitude scale float (`+0x58`),
+  FPGA version word (`+0x48`, from the reset reply; ours `0xE005`), and the SDK values at
+  `+0x724`: frequency float, phase float `+0x728`, amplitude mV `+0x72C`, offset mV `+0x72E`,
+  duty float `+0x730`, wave type `+0x734`, burst count `+0x736`.
+
+| Function (address) | Command | Bytes |
+|---|---|---|
+| `ddsSetOnOff` (`0x100086a0`) | `0x30` | `30 00 s 00`, s = 1 if the argument is 0, else 0. Measured: s = 1 switches the output off, s = 0 on. On/off keeps the other settings. |
+| `ddsSetCmd` (`0x10008b90`) | `0x34` | `34 00 lo hi`. FPGA ≥ `0xC000` and bit `0x20` clear: lo = value & `0x5F`, bit 0 set, bit 4 cleared if bits 3 and 4 are both set; hi = value >> 8. Else lo = value & `0x44`, hi = 0. SDK: 0 continuous, 4 burst. `ddsEmitSingle` = `ddsSetCmd(0x44)` then `ddsSetCmd(4)`. |
+| `ddsSetFAOC` (`0x10008c90`) | `0x35`, 28 bytes | [2..7] frequency word (48 bit), [8..11] offset word, [12..13] amplitude word, [14..15] burst − 1 (0 if < 1), [16..19] AM word, [20..21] word 2, [26] = 1, rest 0. Frequency < 0: no command. |
+| `ddsSDKSetFre/Amp/Offset/BurstNum` (`0x10008e90`–`0x10008ff0`) | `0x35` | Store the value, then `ddsSetFAOC` with the stored values, AM depth 1.0, FM 1.0. Amplitude clamped to 3500 mV, offset to ±3500 mV. |
+| `_ddsSetWaveType@24` (`0x10008af0`), `ddsSDKSetWaveType/Phase/Duty` | `0x33`, `0x32` | Makes 4096 points, then `ddsDownload(4096)`. |
+| `ddsDownload` (`0x100088a0`) | `0x33`, `0x32` | `33 00 (n−1) LE16`, then blocks `32 c` + c points LE16, c ≤ 250 (17 blocks for 4096). FPGA ≥ `0xC000`: point − `0x800` as int16. Older: trunc((point − `0x800`) × scale) + `0x800`, at least 0. |
+| `ddsSetFrequency` (`0x100086f0`) | `0x31`, 6 bytes | Older wave-memory mode: off, `31 00` + 32-bit clock divider, on. Not used with `ddsSetFAOC`. |
+| `_ddsSetAMFMFreq@12` (`0x10008820`) | `0x31`, 8 bytes | 48-bit modulation frequency word. |
+| `_ddsSetSweep@8` (`0x10008c50`) | `0x35`, 4 bytes | `35 00` + 16-bit value. |
+| `ddsSetSyncOut` (`0x10008ae0`) | none | Returns 1. |
+| `dsoGetDDSCali` (`0x100080d0`) | control IN `0xA2`, wValue `0x15E0` | 2 × length bytes. Scale = word 1 / 1024 if 0.8 < scale < 1.2, else 1.0, stored as a float. Ours: `00 00 A5 03 FF FF AB AB` → 933 / 1024 = 0.911. `dsoSetDDSCali` writes the EEPROM: never used. |
+
+Words of `ddsSetFAOC`:
+
+* Frequency: trunc(f × 1408062.41402888) = f × 2^48 / 199 902 343.75 Hz. Measured: the output
+  is +245 ppm from the set value against the scope sample clock (1 MHz to 25 MHz; ±300 ppm
+  at 1 Hz to 100 kHz, measurement noise).
+* Amplitude: trunc(mV × 2048 × scale / 3500), mV = the peak from the offset.
+* Offset: trunc((1 − mV / 3500) × 2^22): +3.5 V = 0, 0 V = `0x400000`, −3.5 V = `0x800000`.
+* AM depth d ≥ 0: AM word = trunc((2 − d) × 2^21), word 2 = trunc(d × 1023.5); d < 0: AM word 0,
+  word 2 = trunc(FM × 2048). The SDK setters use d = 1: `0x200000` and 1023.
+
+Wave points (`0x10008550`), x = i / 4096 + phase (no wrap; use phase 0), point =
+clamp(trunc(2048 − v × 2047), 0, 4095):
+
+| Type | v |
+|---|---|
+| 0 sine | sin(2πx) |
+| 1 ramp | x < duty: 2x / duty − 1; else 1 − 2(x − duty) / (1 − duty) |
+| 2 square | +1 if x < duty, else −1 |
+| 3–6 (4 = DC) | 0 (the output is the offset) |
+| 8, 9 noise | `rand()` based |
+
+Measured: v = +1 is the highest output voltage (square duty 0.3 is high for 0.309 of the period
+after the rising edge). A new wave download takes effect at once, also while the output is on.
+The output stays on after the application closes, and the start-up sequence does not change it.

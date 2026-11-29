@@ -21,7 +21,8 @@ Operate a Hantek 6254BD on Windows 11 with Memory Integrity on. Supply these ite
 * No disabling of Memory Integrity, test signing, or driver signature enforcement.
 * No support for other Hantek models in this project. A later project can add them.
 * No Linux or macOS packaging. The code can stay portable, but nobody tests it there.
-* No arbitrary waveform generator (AWG) control in the first release. See `backlog.md`.
+* No arbitrary waveform (file) download for the generator. Stage 120 gives sine, square,
+  ramp, and DC from Python; backlog 125 adds the window controls.
 
 ## 20. Environment, build, and execution
 

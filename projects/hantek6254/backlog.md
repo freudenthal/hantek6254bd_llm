@@ -6,4 +6,4 @@
 
 | Planned number | Title | Why it is needed | Depends on |
 |---|---|---|---|
-| 120 | Signal generator output (optional) | Control the 6254BD generator output, if the upstream references describe it. | 100 |
+| 125 | GUI generator panel | Wave, frequency, amplitude, offset, duty, on/off in the window, through the worker (I-04). | 120 |

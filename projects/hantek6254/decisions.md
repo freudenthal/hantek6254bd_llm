@@ -198,3 +198,21 @@
   `ViewBox` subclass; x zoom is harmless). Measurements of the visible part only (later, if
   needed).
 * **Affects:** `gui/view.py`, `gui/window.py`, `gui/cursors.py`, README.
+
+## 130. Generator control from the vendor DLL code, as the DLL does
+
+* **Date:** 2026-11-28
+* **Decision:** `Scope.set_generator(GeneratorSettings)` sends the commands of the SDK path
+  (`ddsSetCmd(0)`, `ddsSetFAOC`, the 4096-point wave download, `ddsSetOnOff`) with the DLL
+  formulas, the DLL frequency scale (199.902 MHz), and the factory amplitude scale from
+  EEPROM `0x15E0`. Waves: sine, ramp, square, DC. Limits 25 MHz and ±3.5 V. It sends only
+  what changed. `open()` sends no generator command.
+* **Why:** No open-source code controls the generator. The DLL code gives every byte, and
+  the first output test worked with them. A trim from our own loopback would trust the scope
+  gain (±1.5 %, no outside reference), and the frequency error (+245 ppm) is measured against
+  the scope clock only. The output keeps its state between sessions, so `open()` must not
+  change it without the user (the GUI stage decides).
+* **Rejected options:** Our own amplitude and frequency trims (no outside reference; possible
+  later with a multimeter). Noise waves, burst, sweep, AM/FM, arbitrary waves (not needed
+  now; §60 records the commands). Switching the output off in `open()`.
+* **Affects:** `device/generator.py`, `device/scope.py`, `acquisition/`, README, G-12.
