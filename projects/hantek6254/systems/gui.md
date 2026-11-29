@@ -1,6 +1,6 @@
 # hantek6254 — system: GUI
 
-**Updated:** 2026-11-28 (stage 110)
+**Updated:** 2026-11-28 (stage 115)
 **Cap:** 40 KB.
 
 ## Files
@@ -11,6 +11,9 @@
   `trigger_code()`, `DEPTH`, `PROBES` (1, 10, 100), `POSITION_LIMIT`, `DIVISIONS_X`,
   `DIVISIONS_Y`, `CHANNEL_COLORS`, `format_volts()`, `format_rate()`, `format_seconds()`,
   `format_si()`.
+* `hantek6254/src/hantek6254/gui/view.py` (stage 115) — `window_range()`, `view_limits()`,
+  `zoom_factor()`, `is_window()`, `tick_step()`, `format_tick()`, `view_ticks()`,
+  `axis_label()`, `MIN_SAMPLES` (20).
 * `hantek6254/src/hantek6254/gui/cursors.py` — `Cursors` (group box and plot lines), modes
   `OFF`, `TIME`, `VOLTAGE`.
 * `hantek6254/src/hantek6254/gui/window.py` — `MainWindow`, `Capture`, `DEFAULT_SETTINGS`,
@@ -22,7 +25,7 @@
   `write_icon()`, `setup_log()`, `report_error()`, `set_app_id()`, `install_shortcuts()`,
   `remove_shortcuts()`, `gui_executable()`.
 * `hantek6254/tests/test_gui.py`, `hantek6254/tests/test_controls.py`,
-  `hantek6254/tests/test_launcher.py`.
+  `hantek6254/tests/test_launcher.py`, `hantek6254/tests/test_zoom.py`.
 * `hantek6254/README.md` — end-user documentation.
 * `.llm/instruments/guishot/guishot.py` — offscreen render and frame rate, simulated device.
 * `.llm/instruments/guilive/guilive.py` — offscreen window checks on the real scope.
@@ -79,7 +82,19 @@ missing or lost scope and connect again.
   capture is drawn again after each control change, so a stopped trace or a replay follows
   V/div and position. x = centre ± 5 div, a labelled tick at each division, no SI prefix.
   Curves: `setDownsampling(auto=True, method="peak")`, `setClipToView(True)`. Dashed line at
-  time 0. Level line = level / scale + position of the source; bounds = the screen part of
+  time 0.
+* Stage 115, zoom and scroll (view only, nothing goes to the worker): the `ViewBox` mouse is
+  on for x, off for y. Wheel = zoom around the pointer, left drag = scroll, right drag = x
+  zoom (pyqtgraph defaults). `setLimits`: x inside the union of the time/div window
+  (`window_range(center_time, tdiv)`) and `wave.time[0..-1]` of the last capture; smallest
+  span 20 sample periods (`wave.rate`, or `settings.rate` before a capture). The limits
+  change at each frame, control change, and replay (set only when they differ).
+  `_show_settings()` resets the view when the window changes (time/div, horizontal
+  position), else it keeps the view. `reset_zoom()`: the button "Reset zoom", a left
+  double-click (`scene().sigMouseClicked`), and `open_record()`. `sigXRangeChanged` →
+  `_on_view_range()`: ticks and label. At the window: a tick at each division and
+  `Time (<tdiv>/div)`. Zoomed: ticks at multiples of `tick_step(span)` (1, 2, 5 × 10^n,
+  at most 10 per view), decimals from the step, and `Time (<tdiv>/div, zoom ×F, <step>/tick)`. Level line = level / scale + position of the source; bounds = the screen part of
   ±5 div around the position.
 * Legend `CHn <V>/div` and `+x.x div` if the position is not 0.
 * Measurement table under the plot: rows CH1–CH4 (rows of off channels hidden), columns Vpp,
@@ -87,8 +102,10 @@ missing or lost scope and connect again.
   for the frequency: 2 codes. While Running: at most every 0.25 s; at once in Single, at Stop,
   after a control change when not Running, and at replay.
 * Cursors group (under the control panel): mode Off / Time / Voltage, channel (Voltage only),
-  readout t1, t2, Δt, 1/Δt or V1, V2, ΔV. New lines at ±2 div. Time lines move into the view
-  when the view leaves them. Volt values use the V/div and position of now.
+  readout t1, t2, Δt, 1/Δt or V1, V2, ΔV. New lines at ±2 div. `set_view(view, scales,
+  offsets)` gets the visible x range (stage 115). The time lines move into the view (centre
+  ± 2 view divisions) only when neither line is in it, so a zoom on one line keeps the
+  pair. Volt values use the V/div and position of now.
 * File menu: Open record (Ctrl+O), Save record (Ctrl+S), Export CSV (Ctrl+E), Quit. Save and
   Export are off until a capture exists. `Capture(wave, record)`: a live frame becomes a
   `Record` with the trigger source, edge, level, and time/div at its arrival. A missing
@@ -128,6 +145,10 @@ missing or lost scope and connect again.
   ViewBox has been deleted" (pyqtgraph legend anchor). The test fixture calls `deleteLater()`;
   the app sets `WA_DeleteOnClose`.
 * Frame rate at depth 16384 × 4 channels on the scope: 28.5 frames/s (stage 090).
+* pyqtgraph drops mouse moves that come faster than `mouseRateLimit` (100/s). Test drags
+  send moves at once, so `tests/test_zoom.py` sets the option to -1 and back. A test drag
+  is sent to `plot.viewport()` as `QMouseEvent`s; the window must be shown.
+* The legend shows an icon for a hidden curve (channel off). Seen in stage 115; older.
 
 ## Depends on
 

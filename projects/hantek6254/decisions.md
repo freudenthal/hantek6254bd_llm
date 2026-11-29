@@ -179,3 +179,22 @@
   change). Shortcut to `uvw run` (a sync at each start, slower). An installer (MSIX, Inno
   Setup: extra tools).
 * **Affects:** `pyproject.toml`, `gui/app.py`, `gui/launcher.py`, README.
+
+## 120. Zoom and scroll of the time axis, view only
+
+* **Date:** 2026-11-28
+* **Decision:** Depth keeps setting the sample rate (time/div fixes the 10-division window).
+  The plot gets x zoom and scroll with the pyqtgraph `ViewBox` defaults (wheel, left drag,
+  right drag = x zoom), limited to the record and the window, at least 20 samples. Reset by
+  double-click, "Reset zoom", a time/div or position change, and replay. Zoomed ticks are at
+  1, 2, 5 × 10^n steps. A time cursor pair moves into the view only when both lines are out.
+* **Why:** The user asked for zoom and scroll and chose it over a depth that sets the time
+  span (that would not agree with time/div). At the maximum rate, a large depth gives a
+  record longer than the screen (1 GSa/s, 65536 points: 65.5 µs against 500 ns); before, only
+  the window could be seen. The old cursor rule (move when one line leaves) would move the
+  pair at each zoom on one line. Ticks at the window divisions would need up to 7 digits when
+  zoomed far from 0. User check on the scope: all OK. Run frame rate unchanged (28.3/s).
+* **Rejected options:** Depth sets the time span (fixed rate). Right drag off (needs a
+  `ViewBox` subclass; x zoom is harmless). Measurements of the visible part only (later, if
+  needed).
+* **Affects:** `gui/view.py`, `gui/window.py`, `gui/cursors.py`, README.

@@ -1,6 +1,6 @@
 # Stage 115 — Zoom and scroll on the time axis
 
-**Status:** NOT STARTED
+**Status:** COMPLETE
 **Updated:** 2026-11-28
 **Cap:** 16 KB of plan text. 3 run log entries.
 
@@ -81,30 +81,51 @@ Now the part outside the 10 divisions cannot be seen, because the plot mouse is 
 
 ## Acceptance criteria
 
-* [ ] The wheel zooms the time axis around the mouse pointer. The voltage axis does not move.
-* [ ] A drag on an empty part of the plot scrolls the time axis. A drag on the level line or
+* [x] The wheel zooms the time axis around the mouse pointer. The voltage axis does not move.
+* [x] A drag on an empty part of the plot scrolls the time axis. A drag on the level line or
       a cursor line moves that line only.
-* [ ] The view cannot pass the ends of the record (or the time/div window, if larger) and
+* [x] The view cannot pass the ends of the record (or the time/div window, if larger) and
       cannot be smaller than 20 sample periods.
-* [ ] Double-click and "Reset zoom" show centre ± 5 div of the setting. A time/div or
+* [x] Double-click and "Reset zoom" show centre ± 5 div of the setting. A time/div or
       horizontal position change resets the view; a live frame and a V/div change keep it.
-* [ ] The axis ticks and label follow the zoom (time per view division and zoom factor).
-      Time cursors stay usable in the zoomed view.
-* [ ] On the real scope, a record longer than the screen can be seen from end to end. (User
-      check.) The Run frame rate at depth 4096 stays within 2 frames/s of before.
-* [ ] Unit tests cover zoom, scroll, limits, reset, ticks, and the line drags. Verification
+* [x] The axis ticks and label follow the zoom (time per view division and zoom factor).
+      Time cursors stay usable in the zoomed view. (Ticks are at 1-2-5 steps, see run log.)
+* [x] On the real scope, a record longer than the screen can be seen from end to end. (User
+      confirmed.) The Run frame rate at depth 4096 stays within 2 frames/s of before (28.3).
+* [x] Unit tests cover zoom, scroll, limits, reset, ticks, and the line drags. Verification
       command passes, also with USB blocked (I-03). I-01 grep has no match.
-* [ ] Docs updated (README, `systems/gui.md`, `testing.md`).
+* [x] Docs updated (README, `systems/gui.md`, `testing.md`, `decisions.md` §120).
 
 ## New corrections
 
 ## Run log
 
+### Run 2026-11-28 (claude-opus-5-5)
+
+* **Did:** Steps 1–10. `gui/view.py` (limits, ticks, label); `window.py`: x mouse on,
+  `setLimits`, `reset_zoom()`, "Reset zoom" button, double-click, `_on_view_range()`;
+  `cursors.py`: `set_view(view, scales, offsets)`. `tests/test_zoom.py` (9 tests, real Qt
+  wheel and mouse events on the viewport). README "Zoom and scroll". Rendered zoomed views
+  offscreen and looked at them.
+* **Deviations from the initial plan:** (1) Right drag: kept the pyqtgraph x zoom (step 2
+  choice). (2) Zoomed ticks are at 1, 2, 5 × 10^n steps (at most 10 per view), not 11 ticks
+  at view tenths: tenths far from 0 need up to 7 digits. The label shows the step
+  (`20 ns/tick`). (3) Cursors: the pair moves into the view only when neither line is in it
+  (was: when one line leaves). Else a zoom on one line moved the pair. (4) The tests are in a
+  new `tests/test_zoom.py`, not `tests/test_gui.py`. (5) The test fixture turns the pyqtgraph
+  `mouseRateLimit` off; it dropped the fast test moves.
+* **Verification:** 257 passed in 7.48 s. I-03: 257 passed with `usb.core.find` finding no
+  device. I-01 grep: no match. `guilive` 12 of 12 PASS (Run 28.3 frames/s), `guishot` PASS.
+  User mouse check on the scope (CH1, 50 ns/div, depth 65536): all OK.
+* **Stopped because:** complete.
+
 ## Mandatory actions for the next run
 
-* Start at step 1 of the Initial plan. Nothing is done yet.
-* The user must do step 9 (real scope, mouse). Ask the user when the software is ready.
+* None. The stage is complete.
 
 ## Optional fixes
+
+* The legend shows an eye icon for each channel that is off (older than this stage).
+* Measurements of the visible part only, if the user asks.
 
 ## Open questions
