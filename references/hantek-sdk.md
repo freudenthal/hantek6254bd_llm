@@ -4,7 +4,7 @@
 `Hantek-6000_Ver2.2.7_D20220325/SDK/`). `Dll/x86/HTHardDll.dll` (PE32, image base `0x10000000`)
 and `Manual/SDK_HTHardDLL-EN.pdf`. Read on 2026-11-28 (stage 105) from the exports and the x86
 code, for interoperability. The product does not load the DLL (invariant I-01).
-**Status:** read only. Values marked "measured" were checked on the scope in stage 105.
+**Status:** read only. Values marked "measured" were checked on the scope (stages 105–107).
 
 ## 10. Per-device block
 
@@ -76,6 +76,10 @@ gains within 3 % of each other did not (0 of 12).
   0.012 % per step. Register `0x33` = 3 (start-up) enables them. Branch → sample phase
   (index mod 8): 1 ADC input: 1→0, 2→2, 3→5, 4→7, 5→3, 6→1, 7→6, 8→4. 2 ADC inputs: 1→{0, 4},
   2→{2, 6}, 3→{1, 5}, 4→{3, 7} for the first input; 5–8 the same for the second.
+* Measured (stage 107): 4 ADC inputs: input k (1–4) = branches 2k−1 (even samples at
+  250 MSa/s) and 2k (odd samples). At 125 MSa/s and less the record holds only branch 2k−1.
+  The ADC power-down (`0x0F` = `0x0200`) clears `0x33` (fine gains then have no effect) and
+  `0x55`.
 * `dsoHTADCCHModGain` writes HMCAD1511 `0x55` for the mode. PCB version 0 (default): 25, 48,
   63 for 1, 2, 4 inputs. PCB 105: 0, 10, 55. PCB 106: code = clamp(trunc(32.5 + 333.33 ×
   (1 − x)), 0, 63) with x = 1.1, 1.08, 0.95.

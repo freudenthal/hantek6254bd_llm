@@ -139,3 +139,26 @@
   cmd `0x1E` (same problem; and the groups differ by ≤ 1 full scale code). Branch codes per
   channel (more data and configurations; the shared codes leave ≤ 0.6 code).
 * **Affects:** `device/calibration.py`, `device/scope.py`, `gui/app.py`, known gap G-06.
+
+## 100. 4-input gain match, ADC power-down route, unused channel in lane 4
+
+* **Date:** 2026-11-28
+* **Decision:** (1) `--gain-cal` also measures, for 4 ADC inputs, fine gain codes [even, odd]
+  for each signal channel on each ADC input it can use, against the same channel alone at
+  25 MSa/s (input 1 even branch = reference, code 0). The application writes the codes of the
+  channel on each input; an input with no code for that channel uses the mean of the other
+  channels on it. (2) The route powers the ADC down around `0x31` (libhantek6xx4), then
+  writes `0x33`, `0x55`, the input select, and the fine gains. (3) With 3 channels the fourth
+  lane samples the channel that is not enabled. (4) A new run replaces the 1- and 2-input
+  branch codes (no mean of runs). File version 3.
+* **Why:** Measured: inputs 2–4 read +0.2 to +0.9 % above input 1, and the input error changes
+  by up to 0.3 % with the channel, so the codes are per channel and input. Without the
+  power-down, each 2-input route starts in one of two states (branch errors ×1 or ×1.2): the
+  spread of stage 106 moved between 0.2 and 0.6 code from one setup to the next, and the
+  mean of runs mixed the states. The repeat of the last channel on input 4 made CH3 read 1 %
+  high. Result: −0.17 to +0.06 % on all input positions of CH3, CH4; spreads ≤ 0.21 code.
+* **Rejected options:** One code pair per input for all channels (0.3 % channel spread at
+  1 V/div). Per-channel branch codes for 1 and 2 ADC inputs (the codes of CH3 and CH4 differ
+  by ≤ 8 steps once the route state is fixed). Codes per coarse gain (the mean of 0.5 and
+  1 V/div leaves ≤ 0.17 %).
+* **Affects:** `device/calibration.py`, `device/scope.py`, known gap G-09 (closed), G-10.

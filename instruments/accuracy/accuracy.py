@@ -1,9 +1,10 @@
-r"""accuracy: hardware validation sweeps (stage 100, stage 105, stage 106).
+r"""accuracy: hardware validation sweeps (stage 100, 105, 106, 107).
 
 Run from the workspace root:
     uv run --project hantek6254 python .llm\instruments\accuracy\accuracy.py [sweep ...]
 
-Sweeps: offset gain interleave timebase trigger zero amplitude (default: the first five).
+Sweeps: offset gain interleave timebase trigger zero amplitude inputs (default: the first
+five).
 Options: --trim PATH uses a zero trim file (hantek6254 --zero-cal). --gain PATH uses a gain
 match file (hantek6254 --gain-cal). --raw sends gain x1 for all data streams (no amplitude
 table, no gain match).
@@ -21,8 +22,7 @@ sweeps). With --open, all four inputs are open (offset sweep only).
              quantization (1 code of the amplitude). CH1 against CH2: 2 %.
 * interleave Amplitude of sample i mod 8 (8 to 30 us from the edge, offset DAC dither,
              Scope._phase_amplitudes), 125 MSa/s to 1 GSa/s. Limit: spread 0.5 code at
-             500 MSa/s, 1 code at the other rates. (Stage 100 used plain means of the flat
-             parts; without dither they are integers at 1 GSa/s.)
+             500 MSa/s, 0.2 code at 250 MSa/s (stage 107), 1 code at the other rates.
 * timebase   Frequency of the compensation signal at each rate with 2 or more periods in a
              65536-sample record. Limit: 0.1 % from the median. Rise time 10-90 % at 1 GSa/s.
 * trigger    Edge crossing of the trigger level minus Frame.trigger_index, 1, 2, and 4 lanes,
@@ -33,6 +33,10 @@ sweeps). With --open, all four inputs are open (offset sweep only).
 * amplitude  Amplitude of the compensation signal 8 to 30 us before and after the edge, with
              offset DAC dither, 125 MSa/s to 1 GSa/s against 25 MSa/s, 0.5 and 1 V/div, 1 and
              2 lanes. Limit: 0.5 %.
+* inputs     4 ADC inputs: each --signal channel on each ADC input that it can use (input k
+             needs k enabled channels below it), 25 and 250 MSa/s, 0.5 and 1 V/div, against
+             the channel alone at 25 MSa/s. Limit: 0.25 %, and core spread 0.2 code at
+             250 MSa/s.
 
 Exit code 0 = all limits PASS, 1 = a limit FAIL.
 """
@@ -177,7 +181,7 @@ def sweep_interleave(scope, signal):
             p = scope._phase_amplitudes(ch, chans, rate, 0.5, CENTER + PER_DIV,
                                         source=a if a in chans else ch)
             spread = p.max() - p.min()
-            limit = 0.5 if rate == 500e6 else 1.0
+            limit = {500e6: 0.5, 250e6: 0.2}.get(rate, 1.0)
             lanes = lane_count(chans)
             res = check(spread <= limit, f"interleave CH{ch + 1} {lanes} lanes "
                         f"{scope.rate / 1e6:g} MSa/s: {spread:.2f} codes")
@@ -242,6 +246,29 @@ def sweep_amplitude(scope, signal):
                           f" {amp[ch]:.4f} V, 25 MSa/s {ref[ch]:.4f} V, {err:+6.2f} %  {res}")
 
 
+# --- ADC input positions (stage 107) --------------------------------------------------------
+
+def sweep_inputs(scope, signal):
+    print("\n== ADC inputs (4 ADC inputs): the same channel on each input it can use, against "
+          "the channel alone at 25 MSa/s")
+    for ch in signal:
+        for vdiv in (0.5, 1.0):
+            level = CENTER + round(PER_DIV / 2 / vdiv)
+            ref = scope._phase_amplitudes(ch, (ch,), 25e6, vdiv, level).mean()
+            for k in range(min(ch, 3) + 1):
+                chans = tuple(range(k)) + (ch,)
+                for rate in (25e6, 250e6):
+                    p = scope._phase_amplitudes(ch, chans, rate, vdiv, level)
+                    err = (p.mean() / ref - 1) * 100
+                    spread = p.max() - p.min()
+                    ok = abs(err) <= 0.25 and (rate < 250e6 or spread <= 0.2)
+                    res = check(ok, f"inputs CH{ch + 1} input {k + 1} {vdiv:g} V/div "
+                                f"{rate / 1e6:g} MSa/s: {err:+.2f} %, spread {spread:.2f}")
+                    print(f"CH{ch + 1} input {k + 1} channels {str([c + 1 for c in chans]):13s}"
+                          f" {vdiv:4g} V/div {rate / 1e6:4g} MSa/s: {err:+6.2f} %, core spread "
+                          f"{spread:.2f} codes  {res}")
+
+
 # --- timebase -------------------------------------------------------------------------------
 
 def sweep_timebase(scope):
@@ -304,19 +331,23 @@ def rates_for(lanes):
     return rates
 
 
-def sweep_trigger(scope, count):
-    print(f"\n== Trigger index: crossing - index, {count} captures, level 1 V at 1 V/div")
+def sweep_trigger(scope, count, signal):
+    a, b = signal
+    print(f"\n== Trigger index: crossing - index, {count} captures, level 1 V at 1 V/div, "
+          f"source CH{a + 1}")
     level = CENTER + 25
-    for chans in ((0,), (0, 1), (0, 1, 2, 3)):
+    spare = next(c for c in range(4) if c not in signal)
+    three = tuple(c for c in range(4) if c != spare)  # stage 107: unused channel in lane 4
+    for chans in ((a,), (a, b), three, (0, 1, 2, 3)):
         lanes = lane_count(chans)
         for depth in (4096, depths_for(lanes)[-1]):
             for rate in rates_for(lanes):
                 for falling in (False, True):
-                    trig = Trigger(source=0, falling=falling, level=level, auto=False)
+                    trig = Trigger(source=a, falling=falling, level=level, auto=False)
                     fs = frames(scope, settings(1.0, rate, depth, chans), count, trig)
                     errs = []
                     for f in fs:
-                        c = codes(f, 0)
+                        c = codes(f, a)
                         lv = level
                         if falling:
                             c, lv = 255 - c, 255 - level
@@ -364,12 +395,14 @@ def main():
             elif name == "timebase":
                 sweep_timebase(scope)
             elif name == "trigger":
-                sweep_trigger(scope, args.count)
+                sweep_trigger(scope, args.count, signal)
             elif name == "zero":
                 sweep_zero(scope, tuple(range(4)) if args.open
                            else tuple(ch for ch in range(4) if ch not in signal))
             elif name == "amplitude":
                 sweep_amplitude(scope, signal)
+            elif name == "inputs":
+                sweep_inputs(scope, signal)
             else:
                 sys.exit(f"Unknown sweep {name}")
     print("\nRESULT: " + ("PASS" if not failures else f"FAIL ({len(failures)})"))

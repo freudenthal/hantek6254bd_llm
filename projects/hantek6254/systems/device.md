@@ -1,6 +1,6 @@
 # hantek6254 — system: device
 
-**Updated:** 2026-11-28 (stage 106)
+**Updated:** 2026-11-28 (stage 107)
 **Cap:** 40 KB.
 
 ## Files
@@ -16,7 +16,8 @@
   `block_start()` (stage 060); `AmplitudeTable`, `stream_channels()`, `gain_packet()`,
   `ZeroTrim`, `default_trim_path()`, `Calibration.codes_per_step()` (stage 105);
   `GainMatch`, `branch_errors()`, `fine_gain_writes()`, `default_gain_path()`, `BRANCH_PHASES`,
-  `FULL_SCALE` (stage 106).
+  `FULL_SCALE` (stage 106); `lane_order()`, `GainMatch.inputs`, 4-input `BRANCH_PHASES`
+  (stage 107).
 * `hantek6254/src/hantek6254/device/__init__.py` — exports.
 * `hantek6254/tests/test_timing.py`, `hantek6254/tests/test_scope.py`,
   `hantek6254/tests/test_calibration.py` — unit tests.
@@ -60,6 +61,16 @@ apply a probe factor (stage 060). Position control: only the calibration midpoin
   passes), measures the second input factor, and checks. `_phase_amplitudes()` is the dithered
   measurement (8 frames, offset DAC over one code, 8–30 µs from the edge). The GUI and
   `--zero-cal` pass `default_gain_path()`.
+* Stage 107: `_route()` powers the ADC down around the `0x31` write (`0x0F` = `0x0200`, `0x31`,
+  `0x0F` = 0), then writes `0x33` = 3, `0x55`, and the input select, and makes
+  `_sync_adc_gain()` write the fine gains again. Lane order = `lane_order(channels)`: with 3
+  channels the fourth lane samples the channel that is not enabled. `GainMatch.inputs`
+  holds 4-input codes [even, odd] by (channel, ADC input); `codes(4, channels)` takes the
+  codes of the channel on each input (else the mean of the other channels on that input,
+  else 0). `calibrate_gain()` first runs `_match_inputs()`: each signal channel on each input
+  that it can use (k channels below it), all usable ranges (`_scan_signals()`), target = the
+  channel alone at 25 MSa/s, 3 passes, then a check in `input_residual`. A new run replaces
+  the 1- and 2-input branch codes (no mean). File version 3; version 2 loads.
 * `Settings(ranges, coupling, rate, depth, channels)`. `ranges` are volts per division from
   `RANGES` (2 mV to 10 V). `coupling` is `"DC"` or `"AC"`. `channels` is a sorted tuple of
   0-based inputs. `depth` must be in `depths_for(lane_count(channels))`.
@@ -107,6 +118,12 @@ apply a probe factor (stage 060). Position control: only the calibration midpoin
   = 4 interleaved phases. Amplitude with the table ratio: within −0.2 to +2.6 % at 500 MSa/s
   and 1 GSa/s. Stage 106: cmd `0x1E` cannot correct below 0.8 % (it acts on the 8-bit codes);
   the gain match uses `0x55` and the fine gains: within 0.5 %, core spread ≤ 0.6 code (G-09).
+* Stage 107: without the power-down, each route to 2 ADC inputs starts in one of two states
+  (branch errors ×1 or ×1.2); the power-down gives one state. The power-down clears `0x33`
+  (fine gains have no effect) and `0x55`. With 4 ADC inputs, inputs 2–4 read +0.2 to +0.9 %
+  against input 1 (depends a little on the channel and the coarse gain); the odd branch of
+  input 1 reads +0.2 to +0.55 %. A channel on two ADC inputs (upstream 3-channel order) read
+  1 % high (CH3).
 
 ## Users
 

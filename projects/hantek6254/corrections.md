@@ -10,3 +10,4 @@
 | ID | Date | Do not | Do this instead | Found in stage |
 |---|---|---|---|---|
 | C-01 | 2026-11-28 | Do not send Python code with backslash escapes or `'''` through a Bash heredoc. The shell changed `\\` to `\`. | Write the script to the scratchpad with the Write tool, then run it with `python -I`. | stage-100 |
+| C-02 | 2026-11-28 | Do not change the ADC write sequence and then trust the old registers. The ADC power-down cleared `0x33` and `0x55`; a calibration ran with no fine gain effect and saved codes at the limit. | After a change to the route or the start-up writes, measure that each gain register still acts (for example fine gain ±63 → ±0.77 %) before a calibration. | stage-107 |

@@ -214,7 +214,8 @@ Sent when the trigger settings change, before an arm:
 * `lanes = 4 if channels >= 3 else channels`. Valid channel sets: any non-empty sorted subset of
   CH1–CH4.
 * Lane order = enabled channels, then the other channels. With 3 channels, the 4th lane repeats
-  the last enabled channel. The readout drops that lane.
+  the last enabled channel. The readout drops that lane. (Product since stage 107: the 4th
+  lane samples the channel that is not enabled. Measured: with the repeat, CH3 read 1 % high.)
 * Memory: 65536 bytes. Depths per channel: 4096, 8192, 16384, 32768, 65536, limited by
   `depth * lanes <= 65536`. Thus 4 lanes: up to 16384. 2 lanes: up to 32768. 1 lane: 65536.
 

@@ -7,14 +7,14 @@
 ## Current state
 
 * **Active stage:** none.
-* **Last action:** 2026-11-28: stage 106 complete. Gain match (`hantek6254 --gain-cal`):
-  register `0x55` per channel and HMCAD1511 fine gain per branch. CH1–CH4 matched.
-  G-06 closed; G-09 new; G-07 narrowed (CH3, CH4 gain verified).
-* **Next action:** The user chooses the next stage from `backlog.md` (107 4-input gain
-  match, or 110 packaging).
-* **Verification:** 2026-11-28, `uv run pytest -q` in `hantek6254\`: 234 passed in 5.79 s.
-  Hardware: `accuracy` with the trim and the match (known FAILs G-08, G-09). `guilive`
-  step 7 frame rate is still not verified (stage 100).
+* **Last action:** 2026-11-28: stage 107 complete. 4-input fine gain codes by channel and ADC
+  input; ADC power-down in the route; unused channel in lane 4. G-09 closed; G-10 new (CH1,
+  CH2 not checked after the change).
+* **Next action:** The user chooses the next stage from `backlog.md` (110 packaging), or runs
+  the stage 107 optional fixes (probes on CH1, CH2).
+* **Verification:** 2026-11-28, `uv run pytest -q` in `hantek6254\`: 239 passed in 5.95 s.
+  Hardware: `accuracy inputs interleave amplitude gain --signal 3,4` all PASS; `trigger`
+  3 marginal FAILs (G-10). `guilive` step 7 frame rate is still not verified (stage 100).
 * **Blocked on:** nothing.
 * **Uncommitted work:** none.
 
@@ -34,6 +34,7 @@
 | stage-100-hardware-validation | Hardware validation | COMPLETE | 2026-11-28 |
 | stage-105-accuracy-corrections | Accuracy corrections | COMPLETE | 2026-11-28 |
 | stage-106-gain-match | Gain match per data stream | COMPLETE | 2026-11-28 |
+| stage-107-four-input-gain-match | Gain match for 4 ADC inputs | COMPLETE | 2026-11-28 |
 
 ## Key commands
 

@@ -197,7 +197,7 @@ driver was blocked. Thus the scope enumerates with its final ID before any host 
 | Timeouts | Infinite | 1000 ms | mac |
 | ADC mux code | `0x2 << ch` (CH1 = `0x02`) | `16 >> ch` (CH1 = `0x10`) | mac. Comment says this is the 6254BD PCB order. |
 | `0x3A`/`0x3B` byte order | `0x3A` = `map2<<8 | map3` | `0x3A` = `mux0 | mux1<<8` | mac |
-| Power down around `0x31` | `0x0F` = `0x0200`, then 0 | `0x0F` = 0 only | mac. ASSUMPTION: the mac order works without the power-down write. |
+| Power down around `0x31` | `0x0F` = `0x0200`, then 0 | `0x0F` = 0 only | libhantek6xx4 since stage 107. Measured: without it the 2-input mode starts in one of two states (branch errors ×1 or ×1.2). The power-down clears `0x33` and `0x55`: write them after it. |
 | Trigger level | Scaled `pos`, `+28`, max `0xE4` | ADC code direct, ±3 | mac. Verified by the mac trigger checks. |
 | Capture flags `0x03` | Enum: 1 roll, 2 single | Bits: 0 auto, 1 roll | mac. Tested. |
 | Horizontal window `0x10` | Fixed | Computed from depth and rate | mac |
