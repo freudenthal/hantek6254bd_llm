@@ -122,15 +122,22 @@ branch codes for each channel with 1 and 2 ADC inputs. Add them to the gain matc
   gives the same: G-10).
 * **Stopped because:** complete.
 
+### Run 2026-11-28 (claude-opus-5-5), optional fix
+
+* **Did:** The user moved the probes to CH1, CH2 (×1). `hantek6254 --gain-cal`, then
+  `accuracy inputs interleave amplitude gain trigger --signal 1,2`.
+* **Deviations from the initial plan:** none (optional fix of run 1).
+* **Verification:** all PASS. G-10 closed; the CH3 trigger tail is now G-11. The 1- and
+  2-input branch codes of this run are within 8 steps of the CH3, CH4 run.
+* **Stopped because:** complete.
+
 ## Mandatory actions for the next run
 
 * None. The stage is complete.
 
 ## Optional fixes
 
-* Move the probes to CH1 and CH2, run `hantek6254 --gain-cal`, then `accuracy inputs
-  interleave amplitude trigger` (G-10). This also replaces the 1- and 2-input branch codes
-  with codes measured on CH1, CH2 (with this route the result should be the same).
+* Done in run 2: probes on CH1, CH2, `--gain-cal` and `accuracy` (G-10 closed).
 * Run `hantek6254 --zero-cal` again (zero drift, G-08).
 
 ## Open questions

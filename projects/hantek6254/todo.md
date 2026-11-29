@@ -8,13 +8,12 @@
 
 * **Active stage:** none.
 * **Last action:** 2026-11-28: stage 107 complete. 4-input fine gain codes by channel and ADC
-  input; ADC power-down in the route; unused channel in lane 4. G-09 closed; G-10 new (CH1,
-  CH2 not checked after the change).
-* **Next action:** The user chooses the next stage from `backlog.md` (110 packaging), or runs
-  the stage 107 optional fixes (probes on CH1, CH2).
+  input; ADC power-down in the route; unused channel in lane 4. G-09 and G-10 closed (CH1–CH4
+  matched and checked); G-11 new (CH3 trigger tail).
+* **Next action:** The user chooses the next stage from `backlog.md` (110 packaging).
 * **Verification:** 2026-11-28, `uv run pytest -q` in `hantek6254\`: 239 passed in 5.95 s.
-  Hardware: `accuracy inputs interleave amplitude gain --signal 3,4` all PASS; `trigger`
-  3 marginal FAILs (G-10). `guilive` step 7 frame rate is still not verified (stage 100).
+  Hardware: `accuracy` with the match, `--signal 1,2` all PASS; `--signal 3,4` all PASS
+  except 3 marginal trigger cases (G-11). `guilive` step 7 frame rate is still not verified (stage 100).
 * **Blocked on:** nothing.
 * **Uncommitted work:** none.
 
