@@ -1,6 +1,6 @@
 # Stage 138 — Bench data out of scratch
 
-**Status:** IN PROGRESS
+**Status:** COMPLETE
 **Updated:** 2026-11-29
 **Cap:** 16 KB of plan text. 3 run log entries.
 
@@ -120,26 +120,26 @@ USB call. It runs before stage 140.
 
 ## Acceptance criteria
 
-* [ ] `git -C .llm ls-files instruments/crosscheck/data` lists the inputs and the raw files
+* [x] `git -C .llm ls-files instruments/crosscheck/data` lists the inputs and the raw files
       of **Deliverables** (and any file that step 2 added). Each copy was `cmp`-equal to its
       scratch source before the delete.
-* [ ] `grep -nE 'OUT ?/ ?"(dc-fit|fnirsi-before)|OUT\.glob' bench.py gain.py crosscheck.py`
+* [x] `grep -nE 'OUT ?/ ?"(dc-fit|fnirsi-before)|OUT\.glob' bench.py gain.py crosscheck.py`
       gives no match. `OUT` is still `.llm/scratch/crosscheck`; `BEFORE` is under `DATA`.
-* [ ] Offline `export` (step 5): `VoltsCal.load()` of the new and the current file gives the
+* [x] Offline `export` (step 5): `VoltsCal.load()` of the new and the current file gives the
       same `device` and the same `factors` (46); `reference` differs only in its date.
-* [ ] `dcfit` with no scratch `dc.json` reads `data/raw/dc.json`; its `dc-fit.csv` is
+* [x] `dcfit` with no scratch `dc.json` reads `data/raw/dc.json`; its `dc-fit.csv` is
       `cmp`-equal to `data/dc-fit.csv`.
-* [ ] `keep_run()` on a copy of `data/` gives `gaincheck-run4.csv` and
+* [x] `keep_run()` on a copy of `data/` gives `gaincheck-run4.csv` and
       `raw/gaincheck-points-run4.csv`. `grep -n "rename" handoff.md` gives no match, and
       `grep -n "scratch" handoff.md` shows only the output folder. `grep -n "no volts
       correction" bench.py handoff.md` matches `open_hantek()` and §5.
-* [ ] `.llm/.gitignore` has `__pycache__/`. `instruments/readme.md` allows
+* [x] `.llm/.gitignore` has `__pycache__/`. `instruments/readme.md` allows
       `<instrument>/data/`. `ls .llm/scratch` shows `readme.md` and this stage's output
       only. After step 11, `git -C .llm status --porcelain` is empty.
-* [ ] `measurements.md` index ≤ 6 KB (`wc -c`). Each shard ≤ 40 KB. The shards together hold
+* [x] `measurements.md` index ≤ 6 KB (`wc -c`). Each shard ≤ 40 KB. The shards together hold
       the same table rows as the old file (sorted rows compared). Stage 140 **Required
       reading** and `handoff.md` §3 name `measurements/stages-110-on.md`.
-* [ ] `uv run pytest -q` gives the baseline count (no product change), with count and time.
+* [x] `uv run pytest -q` gives the baseline count (no product change), with count and time.
 
 ## New corrections
 
@@ -164,20 +164,20 @@ USB call. It runs before stage 140.
   2. `load_fits()` now reads only `data/dc-fit.csv`. A new `dc` run writes its fit to
      scratch; `amp`, `match`, `rolloff`, `load`, `export` use it only after a stage plan
      copies it to `data/` (`handoff.md` §4 says so).
-* **Left:** steps 10–12.
+* **Steps 10–12:** the user said yes to the delete. Deleted `scratch/crosscheck/` (32
+  files; not kept: gaincheck run 4 verification CSVs, `gaincheck-run*.txt`, `dc-quick*`,
+  logs, `crosscheck-before-split.py`), `scratch/guilive/`, `scratch/guishot/`,
+  `scratch/transportcheck/` (`calibration.bin`), the empty `scratch/stage-030/`. Offline
+  `dcfit` read `data/raw/dc.json`; its `dc-fit.csv` was `cmp`-equal to `data/dc-fit.csv`.
+  `export` again: PASS. `git -C .llm status --porcelain` empty. Final `uv run pytest -q`:
+  322 passed in 8.70 s. No `.md` or `.py` file in `.llm` over 40 KB. The step 11 output was
+  deleted at the close.
+* **Left:** none.
 
 ## Mandatory actions for the next run
 
-* Do steps 1–12. No USB in this stage. Do not run `gaincheck`, `dc`, `info`, or `restore`.
-* Do not move or delete a scratch file before the commit of step 9. Copy first, `cmp`, commit,
-  then delete. Ask the user before the delete (step 10).
-* `fnirsi-before.json` holds the FNIRSI settings of the user before stage 130
-  (`meter_function` 0). Copy it as it is. `info` writes it only when it is absent;
-  `enter_meter()` writes it only when `meter_function` is missing. Do not delete it.
-* Set `LOCALAPPDATA` only for the one `export` process (step 5). Never write to the real
-  `%LOCALAPPDATA%\hantek6254\` in this stage.
-* Stage 140 waits on this stage: its **Mandatory actions** say that it reads the inputs from
-  `data/`.
+* None. The stage is COMPLETE. Stage 140 reads the `export` inputs from
+  `.llm/instruments/crosscheck/data/`. Do not delete a file in `data/`.
 
 ## Optional fixes
 

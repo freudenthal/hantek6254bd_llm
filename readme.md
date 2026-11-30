@@ -71,4 +71,4 @@ Run this before you end a session. Run it also when you stop early or when a blo
 
 | Project | Product path | Status | One-line summary |
 |---|---|---|---|
-| hantek6254 | `hantek6254/` | Stage 135 complete; stages 138–210 written | Open-source Windows app and GUI for the Hantek 6254BD through WinUSB, with Memory Integrity on. |
+| hantek6254 | `hantek6254/` | Stage 138 complete; stages 140–210 written | Open-source Windows app and GUI for the Hantek 6254BD through WinUSB, with Memory Integrity on. |
