@@ -252,3 +252,27 @@
 * **Rejected options:** The Hantek or the FNIRSI channels as the reference (8-bit, gains
   not verified). FNIRSI AC volts (±1 %, bandwidth not given). Levels to ±3.4 V (loaded).
 * **Affects:** `.llm/instruments/crosscheck/`, backlog 135.
+
+## 160. Volts correction: a per-unit factor for each channel and range, applied in the decode
+
+* **Date:** 2026-11-29
+* **Decision:** `%LOCALAPPDATA%\hantek6254\volts-cal.json` holds a factor (true volts /
+  nominal volts) for each channel and range, with the device string. `Scope` loads it (GUI:
+  `scope_factory()`), puts the factors of the frame ranges in `Frame.gains`, and moves the
+  trigger code so that the trigger is at the corrected volts. `decode()` and `Record`
+  multiply by it; a record file has the key `gains` only when a factor is not 1. The
+  instrument `crosscheck export` makes the file from measurements against the FNIRSI meter
+  (mean of stage 130 `dc` and the healthy `gaincheck` runs). No file: the nominal scale.
+* **Why:** The scope reads 1.5–15 % low (G-13, G-15), differently for each channel and
+  range, also with the gain match (which matches modes of one channel to each other, not to
+  volts). The gain match keeps 1, 2, and 4 ADC inputs within 0.3 %, so one factor for each
+  channel and range is enough (run 4: 1, 2, 4 channels within ±0.5 %). A factor in the
+  decode keeps the raw codes and the ADC range. The trigger level stays a nominal code in
+  the GUI, so the GUI did not change.
+* **Rejected options:** Change `CODES_PER_DIV` (one value for all). A factor per ADC input
+  count (not needed, run 4). The full-scale register (`0x55`) for the absolute gain (it is
+  shared between channels, and the gain match uses it). Factors in the product source (they
+  belong to one unit). Store corrected V/div in the record `scales` (they must be the
+  range values).
+* **Affects:** `device/calibration.py`, `device/scope.py`, `acquisition/decode.py`,
+  `analysis/records.py`, `gui/app.py`, `.llm/instruments/crosscheck/gain.py`, G-13, G-15.

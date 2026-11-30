@@ -20,7 +20,9 @@ Read this file first, then `.llm/references/fnirsi-2c53t-openscope.md`.
 | Hantek Gen Out (DDS generator, ±3.5 V set range) | Hantek CH1–CH4 (×1), FNIRSI CH1 and CH2 (DC coupling, probe menu ×1), FNIRSI meter V and COM |
 | FNIRSI generator | not connected |
 
-All instruments read one node. The FNIRSI meter is isolated from USB. Ask the user before
+All instruments read one node. The FNIRSI meter is isolated from USB. Since the end of
+stage 135, Hantek CH1 is on the Hantek probe compensation output (for `guilive`), not on the
+node: ask the user to move it back before a run that uses CH1. Ask the user before
 you assume another cabling, and before you ask for a change: the user does the cabling.
 
 ## 3. Results of stage 130 (where to read them)
@@ -66,6 +68,13 @@ Hantek and its generator (`dc-fit.csv`, `amp.csv`, `load.csv`):
 * Generator DC: output = 1.0695 × set + 11.3 mV, linear within 3 mV from −1.8 to +2.6 V.
   Amplitude: 2.7 to 3.7 % low (meter, 0.05 Hz square).
 
+Hantek volts correction (stage 135, `gain.py`): `export` writes the factors (true volts /
+nominal) to `%LOCALAPPDATA%\hantek6254\volts-cal.json`, which the hantek6254 GUI loads.
+With it, `gaincheck` run 4 read 0.01–10 V/div within ±0.5 % of the meter (1, 2, 4
+channels). Not good: 2, 5 mV/div (about ±2 %), and Hantek CH3 at ≤ 1 V/div, which can read
+up to 10× low (an intermittent fault, G-14). The subcommands of stage 130 open the scope
+without this file (raw codes); `gaincheck` loads it.
+
 **Bench effect to know:** in meter mode the FNIRSI scope inputs load the node below about
 −2.0 V and above about +2.8 V (−3.4 V set: −3.17 V in meter mode, −3.60 V in scope mode;
 `load.csv`). Keep meter readings within −1.8 to +2.6 V, or check with `load`.
@@ -92,6 +101,8 @@ uv run --project hantek6254 python -I .llm\instruments\crosscheck\crosscheck.py 
 | `match` | 30 s | Channel against channel: sine 1 kHz 1 V and DC −1, 0, +1 V. |
 | `rolloff` | 1 min | Sine 1 V, 1 kHz to 25 MHz, Hantek CH1 and FNIRSI CH1, in dB. |
 | `clock` | 1 min | Sine 1 and 10 kHz: frequency by each clock, ratio in ppm. |
+| `export` | 2 s | No USB. `volts-cal.json` from `dc-fit.csv` and `gaincheck-run*.csv` (mean; a channel path that failed in a run is not used). The old file goes to `volts-cal.json.bak`. |
+| `gaincheck [--exclude N]` | 4 min | Meter mode. 12 Hantek ranges, 7 levels each; volts of the product `decode()` with the file against the meter. Writes `gaincheck.csv` (rename it `gaincheck-run<N>.csv` to use it in `export`). |
 | `restore` | 15 s | FNIRSI settings back to `fnirsi-before.json`, Hantek generator off. |
 
 `amp`, `match`, `rolloff`, `clock`, and `load` need `dc-fit.csv` (run `dc` first).
@@ -102,8 +113,11 @@ last line is `N of M PASS`; exit code 0 = all PASS.
 
 ## 5. How to add a check
 
-* Add a subcommand to `crosscheck.py`: a `cmd_<name>()` that calls `session(body)`, and an
-  entry in `COMMANDS`. `body(dev, scope, results)` gets the FNIRSI `Device`, the Hantek
+* Files: `bench.py` (the helpers below), `crosscheck.py` (subcommands of stage 130 and
+  `COMMANDS`), `gain.py` (`export`, `gaincheck`). Keep each file ≤ 40 KB; put a new group
+  of subcommands in its own file and import it next to `COMMANDS`.
+* Add a subcommand: a `cmd_<name>()` that calls `session(body)`, and an entry in
+  `COMMANDS`. `body(dev, scope, results)` gets the FNIRSI `Device`, the Hantek
   `Scope` (opened with the zero trim and gain match files that the GUI uses), and a list for
   `check()`.
 * Helpers: `hantek_generator()` (wave, frequency, amplitude = peak, offset), `hantek_codes()`

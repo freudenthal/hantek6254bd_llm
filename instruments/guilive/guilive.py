@@ -4,7 +4,8 @@ Run from the workspace root, with the compensation output (0 to 2 V, 1 kHz) on C
     uv run --project hantek6254 python .llm\instruments\guilive\guilive.py [--replug] [--events]
 
 Steps (each prints PASS or FAIL):
-1. Open MainWindow(device_factory=Scope). Wait for the device.
+1. Open MainWindow(device_factory=scope_factory()): the scope with the user files of the
+   application (zero trim, gain match, volts correction; stage 135). Wait for the device.
 2. Single at the defaults (1 V/div, 0.5 ms/div, rising, 1 V, Auto): CH1 low 0 div, high 2 div,
    triggered. Save window-default.png.
 3. CH1 0.5 V/div: CH1 high 4 div.
@@ -12,7 +13,7 @@ Steps (each prints PASS or FAIL):
 5. Falling edge: CH1 is high before time 0 and low after time 0.
 6. Normal mode, level 2.5 V (above the signal), 1 V/div: Run for 1.5 s, no frame. Stop.
 7. Auto mode, Run for 3 s: frames per second (PASS at 20 or more).
-8. Measurements at the defaults: CH1 Vpp 2 V +-5 %, frequency 1000 Hz +-2 %.
+8. Measurements at the defaults: CH1 Vpp COMP_VPP (2.08 V) +-0.1 V, frequency 1000 Hz +-2 %.
 9. Depth 16384, 4 channels (one 65536-byte read): 16384 points, triggered, CH1 low before
    time 0 and high after it, Vpp and frequency in limits. Run frame rate (recorded only).
 10. Depth 65536, CH1 only: the same checks.
@@ -39,11 +40,15 @@ import pyqtgraph as pg  # noqa: E402
 from PyQt6.QtWidgets import QApplication  # noqa: E402
 
 from hantek6254.analysis import Record, measure  # noqa: E402
-from hantek6254.device import Scope  # noqa: E402
+from hantek6254.gui.app import scope_factory  # noqa: E402
 from hantek6254.device.timing import CLOCK  # noqa: E402
 from hantek6254.device.timing import RANGES  # noqa: E402
 from hantek6254.gui.controls import TIMEBASES  # noqa: E402
 from hantek6254.gui.window import MainWindow  # noqa: E402
+
+COMP_VPP = 2.08
+# Vpp of the compensation output. Stage 135: with the volts correction (FNIRSI meter scale)
+# the high level is 2.07 V and Vpp 2.11 V; without it, Vpp 2.04 V. Not exactly 2.000 V.
 
 results = []
 
@@ -97,7 +102,7 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     app = QApplication.instance() or QApplication(sys.argv[:1])
     pg.setConfigOptions(antialias=True)
-    window = MainWindow(device_factory=Scope, device_name="USB")
+    window = MainWindow(device_factory=scope_factory(), device_name="USB")
     window.resize(1400, 760)
     window.show()
     c = window.controls
@@ -183,7 +188,7 @@ def main():
     c.mode_box.setCurrentIndex(0)
     ok, x, y = single(window)
     m = ch1(window)
-    check("8 measurements", ok and abs(m.peak_to_peak - 2) < 0.1
+    check("8 measurements", ok and abs(m.peak_to_peak - COMP_VPP) < 0.1
           and m.frequency and abs(m.frequency - 1000) < 20,
           f"Vpp {m.peak_to_peak:.3f} V, mean {m.mean:.3f} V, RMS {m.rms:.3f} V, "
           f"freq {m.frequency or 0:.1f} Hz, table '{window.table.item(0, 5).text()}'")
@@ -193,7 +198,7 @@ def main():
     m = ch1(window)
     before, after = edge_at_zero(x, y)
     check("9 depth 16384, 4 ch", ok and len(x) == 16384 and window.trigger_label.text() ==
-          "Triggered" and before < 0.5 and after > 1.5 and abs(m.peak_to_peak - 2) < 0.1
+          "Triggered" and before < 0.5 and after > 1.5 and abs(m.peak_to_peak - COMP_VPP) < 0.1
           and m.frequency and abs(m.frequency - 1000) < 20,
           f"{len(x)} points, rate {window.rate_label.text()}, index "
           f"{window.capture.record.trigger_index}, before {before:+.2f}, after {after:+.2f} "
@@ -217,7 +222,7 @@ def main():
     m = ch1(window)
     before, after = edge_at_zero(x, y)
     check("10 depth 65536, CH1", ok and len(x) == 65536 and window.trigger_label.text() ==
-          "Triggered" and before < 0.5 and after > 1.5 and abs(m.peak_to_peak - 2) < 0.1
+          "Triggered" and before < 0.5 and after > 1.5 and abs(m.peak_to_peak - COMP_VPP) < 0.1
           and m.frequency and abs(m.frequency - 1000) < 20,
           f"{len(x)} points, rate {window.rate_label.text()}, index "
           f"{window.capture.record.trigger_index}, before {before:+.2f}, after {after:+.2f} "
