@@ -15,7 +15,8 @@
   FNIRSI meter as the DC reference. Hantek reads 1.5–5.8 % low (G-13); generator DC
   1.0695 × set + 11.3 mV, amplitude −3 % (G-12); FNIRSI counts per volt for ranges 0–9;
   G-07 roll-off is the node. Before: stage 125 (generator panel).
-* **Next action:** Ask the user. Candidates: backlog 140 (generator trim), 145 (2, 5 mV/div).
+* **Next action:** Stage 140 is written, not started: the user starts it. Then backlog 145
+  (CH3 probe swap, 2 and 5 mV/div).
 * **Verification:** 2026-11-29, `uv run pytest -q` in `hantek6254\`: 322 passed in 8.70 s.
   Hardware: `gaincheck` 0.01–10 V/div PASS, `guilive` 12 of 12 PASS (stage 135);
   `crosscheck` all subcommands PASS (stage 130); `genpanel` 8 of 8 PASS; `gencheck` all PASS; `guilive` 12 of 12 PASS (stage 115, Run 28.3 frames/s). `accuracy` (stage 107): `--signal
@@ -46,6 +47,7 @@
 | stage-125-generator-panel | Generator panel in the window | COMPLETE | 2026-11-29 |
 | stage-130-fnirsi-cross-check | Cross check with the FNIRSI 2C53T (meter reference) | COMPLETE | 2026-11-29 |
 | stage-135-volts-correction | Volts correction per channel and range | COMPLETE | 2026-11-29 |
+| stage-140-generator-trim | Generator trim | NOT STARTED | 2026-11-29 |
 
 ## Key commands
 
