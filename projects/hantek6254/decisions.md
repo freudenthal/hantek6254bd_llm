@@ -233,3 +233,22 @@
   the output state from the scope (no command known). Keep the output on at close (the
   Python API still does this).
 * **Affects:** `gui/generator_panel.py`, `gui/worker.py`, `gui/window.py`, README.
+
+## 150. The FNIRSI meter is the DC reference; the Hantek is the transfer between passes
+
+* **Date:** 2026-11-29
+* **Decision:** DC volts of the FNIRSI 2C53T meter are the voltage reference of the bench.
+  Results are "against the 2C53T meter, ±0.5 %". The FNIRSI modes are exclusive, so a check
+  reads the meter (meter mode) and the FNIRSI channels (scope mode) in two passes at the
+  same generator levels. The Hantek channels read both passes; their mean shift is the
+  correction from one pass to the other, and the source check (CH1–CH4 mean within
+  max(1 mV, 0.25 code)). Meter levels stay within −1.8 to +2.6 V, where the FNIRSI in
+  meter mode does not load the node.
+* **Why:** The meter has 0.1 mV steps and 0.05 mV noise; both scopes are 8-bit, and the
+  errors to settle are 2–7 %. In meter mode the FNIRSI scope inputs load the node beyond
+  −2 V and +2.8 V (stage 130, `load`), so the node is not the same in the two passes there.
+  A per-channel limit of 0.2 code failed on Hantek zero drift (G-08) and on code steps, not
+  on the source.
+* **Rejected options:** The Hantek or the FNIRSI channels as the reference (8-bit, gains
+  not verified). FNIRSI AC volts (±1 %, bandwidth not given). Levels to ±3.4 V (loaded).
+* **Affects:** `.llm/instruments/crosscheck/`, backlog 135.

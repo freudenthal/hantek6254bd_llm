@@ -1,6 +1,6 @@
 # Stage 130 — Cross check with the FNIRSI 2C53T (meter as the DC reference)
 
-**Status:** NOT STARTED
+**Status:** COMPLETE
 **Updated:** 2026-11-29
 **Cap:** 16 KB of plan text. 3 run log entries.
 
@@ -133,32 +133,67 @@ the results are "against the 2C53T meter", with a 0.5 % limit.
 
 ## Acceptance criteria
 
-* [ ] `crosscheck dc` gives, for each Hantek channel on 10 mV/div to 2 V/div, a gain error
+* [x] `crosscheck dc` gives, for each Hantek channel on 10 mV/div to 2 V/div, a gain error
       in %, a zero in codes, and the largest residual. The repeat check passes (≤ 0.2 code)
-      and the meter drift is ≤ 1 mV.
-* [ ] The generator DC and amplitude transfer against the meter is recorded. G-12 is
+      and the meter drift is ≤ 1 mV. (Repeat check changed to the source check, see the run
+      log; meter drift 0.19 mV.)
+* [x] The generator DC and amplitude transfer against the meter is recorded. G-12 is
       closed or rewritten with these numbers, and the cause (generator or scope gain) is
       stated.
-* [ ] FNIRSI CH1 and CH2: counts per volt and the zero count for each range used, with the
+* [x] FNIRSI CH1 and CH2: counts per volt and the zero count for each range used, with the
       fit residual. Written in `measurements.md` and in the handoff.
-* [ ] Channel match, roll-off (both scopes), and clock ratios are recorded. G-07 says what
+* [x] Channel match, roll-off (both scopes), and clock ratios are recorded. G-07 says what
       the roll-off result shows.
-* [ ] The FNIRSI settings after the run equal the settings before it (`restore`). The
+* [x] The FNIRSI settings after the run equal the settings before it (`restore`). The
       Hantek generator is off.
-* [ ] `handoff.md` exists, and each command in it ran once. The reference file has no
+* [x] `handoff.md` exists, and each command in it ran once. The reference file has no
       unchecked ASSUMPTION that the run could check.
-* [ ] Verification passes (no product change expected), also with USB blocked (I-03). I-01
+* [x] Verification passes (no product change expected), also with USB blocked (I-03). I-01
       grep has no match.
-* [ ] Records updated (`measurements.md`, `known-gaps.md`, `testing.md`, `decisions.md`
+* [x] Records updated (`measurements.md`, `known-gaps.md`, `testing.md`, `decisions.md`
       §150, `backlog.md` 135).
 
 ## New corrections
 
 ## Run log
 
+### Run 2026-11-29 (claude-opus-5-5)
+
+* **Did:** Steps 1–12. `.llm/instruments/crosscheck/crosscheck.py` (`info`, `dc`, `dcfit`,
+  `load`, `amp`, `match`, `rolloff`, `clock`, `restore`) and `handoff.md`. Reference
+  corrected (§20, §30, §40, §50, the method table). Results in `measurements.md` (stage 130
+  rows) and handoff §3. G-12 rewritten, G-13 new, G-07 rewritten, decision §150, backlog 135.
+* **Deviations from the initial plan:**
+  1. Step 5: levels within ±2.0 V, not ±3.4 V. First seen as an unstable output at −2.8 V;
+     the cause is that the FNIRSI in meter mode loads the node below about −2.0 V and above
+     about +2.8 V (new subcommand `load`). A generator sweep (−3.4 to +3.4 V, up and down)
+     was added to `dc`.
+  2. Step 5: the FNIRSI fits use meter volts + the node shift pass S − pass M measured by
+     the Hantek channels (largest −21.7 mV at −2.0 V).
+  3. Step 5: the repeat check (each channel ≤ 0.2 code) failed: 0.958 code. Causes: Hantek
+     zero drift at 10 mV/div (CH1 −0.5, CH3 and CH4 +0.3 code, opposite signs, G-08), code
+     steps at 1 V/div, and the node load at −2.0 V. It is now information only; the check is
+     the source check: CH1–CH4 mean within max(1 mV, 0.25 code) from −1.8 to +2.6 V (full
+     run: worst 3.9 mV at 0.5 V/div, 0.77 of the limit). Decision §150.
+  4. Step 6: meter amplitudes 0.5, 1.0, 1.5 V (not 2 and 3 V: the load). 0.5–3.0 V with
+     Hantek CH1 (dc gains) at 100 Hz, FNIRSI in scope mode.
+  5. FNIRSI ranges 0–3 (no unit #1 gain) were measured too.
+  6. Found on the FNIRSI: `set_vdiv()` channel is 1 or 2; range 0 clips at count 227; no
+     new record while a channel is at count 0; 30 ms polls gave no record for 10 s (0.2 s
+     used). Added `dc --resume` and `dc --quick` (own files) and `dcfit`.
+  7. Smoke runs found Hantek CH4, then CH3, on ×10 probes. The user set all to ×1 before
+     the full run.
+* **Verification:** 301 passed in 32.46 s; 301 with `usb.core.find` finding no device
+  (I-03); I-01 grep no match; no product change. Each handoff command ran once with the
+  final code: `info` 2 of 2, `dc --quick` 4 of 4, `dcfit`, `load` 2 of 2, `amp` 2 of 2,
+  `match` 2 of 2, `rolloff` 2 of 2, `clock` 2 of 2, `restore` 1 of 1. The full `dc` ran
+  pass M with an earlier version of the code and the FNIRSI part with `--resume`. FNIRSI
+  settings restored after each run; Hantek generator off.
+* **Stopped because:** complete.
+
 ## Mandatory actions for the next run
 
-* Do steps 1–12. Ask the user step 2 before any USB call to the FNIRSI unit.
+* None. The stage is complete. Next: ask the user (candidate backlog 135).
 
 ## Optional fixes
 

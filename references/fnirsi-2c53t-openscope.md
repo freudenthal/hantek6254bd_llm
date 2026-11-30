@@ -7,8 +7,8 @@ its own `.llm` and its own agent):
   `openscope/device.py`, `openscope/proto.py`).
 * `OpenScope-2C53T/docs/design/remote_protocol.md` (the USB protocol).
 * `.llm/projects/OpenScope-2C53T/corrections.md` (C-100, C-110, C-120, C-170, C-210).
-**Read:** 2026-11-29, from the code and the documents. **Status:** read only. Not yet run
-from this workspace (stage 130 does the first run). Values marked ASSUMPTION are not checked.
+**Read:** 2026-11-29, from the code and the documents. **Status:** used from this workspace
+in stage 130 (`.llm/instruments/crosscheck/`). Values marked ASSUMPTION are not checked.
 
 ## 10. What the unit is
 
@@ -41,8 +41,8 @@ Two ways (stage 130 chooses one):
 * No download: append to `sys.path` the folder
   `fnirsi\OpenScope-2C53T\tools\openscope_host` and the FNIRSI venv folder
   `fnirsi\venvs\openscope\Lib\site-packages` (it has `pyserial` 3.5). Append, do not
-  insert, so that the `hantek6254` packages come first. ASSUMPTION: `serial` imports from
-  there (pure Python).
+  insert, so that the `hantek6254` packages come first. Seen in stage 130: `serial` imports
+  from there (both environments are Python 3.12).
 * With a download (ask the user first): `uv run --with pyserial ...`.
 
 ```python
@@ -64,7 +64,7 @@ finally:
 | `meter()` | One `MeterReading` | meter |
 | `set_meter_function("dc-voltage")` | Like the Function key. Takes 1.4 s (up to 4.5 s); `NOT_READY` meanwhile | meter |
 | `waveform(mask)` | One capture, `Waveform` per channel (mask 1 = CH1, 2 = CH2, 3 = both) | scope |
-| `set_vdiv(ch, range_idx)`, `set_timebase(code)`, `set_trigger(mode, edge, source, level)`, `run_stop(bool)` | Scope settings (channel 0 = CH1) | scope |
+| `set_vdiv(ch, range_idx)`, `set_timebase(code)`, `set_trigger(mode, edge, source, level)`, `run_stop(bool)` | Scope settings. `set_vdiv` channel is 1 or 2 (0 gives `ValueError`, stage 130) | scope |
 | `set_probe(ch, 1 or 10)` | The probe menu setting | any |
 | `siggen()`, `set_siggen(...)` | Generator state and set | siggen for set |
 
@@ -81,6 +81,11 @@ channels at the same time. Read them in two passes with the same source levels, 
 that the source is the same in both passes with a third instrument (for example the Hantek
 channels).
 
+The mode changes the load on the scope inputs. In meter mode the FNIRSI CH1/CH2 inputs load
+the node below about −2.0 V and above about +2.8 V (stage 130: a generator at −3.4 V set
+read −3.17 V with the unit in meter mode, −3.60 V in scope mode). Keep levels that the meter
+reads within −1.8 to +2.6 V when the FNIRSI channels are on the same node.
+
 ## 40. Meter readings
 
 `MeterReading`: `update_count` (goes up with each new reading, about 4 per second),
@@ -91,8 +96,10 @@ channels).
   `Nak NOT_READY`. A reading whose `submode` is the requested function id is from that
   function.
 * Use only readings with `result == "normal"` and a new `update_count`.
-* ASSUMPTION: `value` already has the sign. Check it against `display` and `negative` at a
-  negative level in the first run.
+* `value` has the sign (stage 130: 17 negative levels, `display` "-0.1762" → −0.17621,
+  `negative` set). The noise is 0.00–0.05 mV below 2 V; drift ≤ 0.2 mV in 10 minutes.
+* Near a range change (about ±2 V) single readings can be far off (standard deviation of
+  20 readings up to 28 mV, stage 130). Use the median, or drop such levels.
 * The meter selects its range itself (autorange). There is no host range command: 0.1 mV
   steps up to 1.9999 V, 1 mV steps up to 19.999 V.
 * Input resistance: not given. ASSUMPTION: about 10 MΩ (usual for this class).
@@ -113,7 +120,16 @@ this index), flags (`calibrated` is always 0 today).
   for DC levels.
 * AC or DC coupling has no host command. The user sets it on the unit. With AC coupling a
   DC level reads as the zero count; a check must find this and stop.
-* Clipping: counts at 0 or 255.
+* Clipping: counts at 0 or 255, but range 0 stops at 227 (stage 130). Treat ≥ 226 as
+  clipped, and drop fit points with a large residual.
+* With a DC level the trigger does not fire and Auto makes the records (about 4 per
+  second). Poll `waveform()` at 0.2 s or slower: with 30 ms polls no new record came for
+  10 s (stage 130; cause not known).
+* While a channel is at count 0 (clipped low) the unit makes no new record, also in Auto
+  with Run (stage 130: 1 frame id in 6 s; 12 records in 3 s again when the level came back
+  on the screen). A check must use a short timeout and treat "no record" as clipped.
+* The zero count is far from 128 and is different per channel and range (stage 130: range 0
+  CH1 84, CH2 140). Measure it; do not assume mid scale.
 
 ## 60. Signal generator
 

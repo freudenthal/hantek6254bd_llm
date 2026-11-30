@@ -6,15 +6,14 @@
 
 ## Current state
 
-* **Active stage:** stage-130-fnirsi-cross-check (NOT STARTED).
-* **Last action:** 2026-11-29: stage 125 complete. Generator row under the measurement
-  table (`gui/generator_panel.py`), sent by the worker; panel settings at open, output off
-  at close. Before: stage 120 (`Scope.set_generator()`, G-12).
-* **Next action:** Start stage 130 (cross check with the FNIRSI 2C53T, its meter as the DC
-  reference). Ask the user its step 2 first. Bench: Hantek Gen Out on all Hantek and FNIRSI
-  channels and the FNIRSI meter; FNIRSI generator not connected.
-* **Verification:** 2026-11-29, `uv run pytest -q` in `hantek6254\`: 301 passed in 8.24 s.
-  Hardware: `genpanel` 8 of 8 PASS; `gencheck` all PASS; `guilive` 12 of 12 PASS (stage 115, Run 28.3 frames/s). `accuracy` (stage 107): `--signal
+* **Active stage:** none.
+* **Last action:** 2026-11-29: stage 130 complete. `crosscheck` instrument and handoff;
+  FNIRSI meter as the DC reference. Hantek reads 1.5–5.8 % low (G-13); generator DC
+  1.0695 × set + 11.3 mV, amplitude −3 % (G-12); FNIRSI counts per volt for ranges 0–9;
+  G-07 roll-off is the node. Before: stage 125 (generator panel).
+* **Next action:** Ask the user. Candidate: backlog 135 (apply the stage 130 corrections).
+* **Verification:** 2026-11-29, `uv run pytest -q` in `hantek6254\`: 301 passed in 32.46 s.
+  Hardware: `crosscheck` all subcommands PASS (stage 130); `genpanel` 8 of 8 PASS; `gencheck` all PASS; `guilive` 12 of 12 PASS (stage 115, Run 28.3 frames/s). `accuracy` (stage 107): `--signal
   1,2` all PASS; `--signal 3,4` all PASS except 3 marginal trigger cases (G-11).
 * **Blocked on:** nothing.
 * **Uncommitted work:** none.
@@ -40,6 +39,7 @@
 | stage-115-time-zoom | Zoom and scroll on the time axis | COMPLETE | 2026-11-28 |
 | stage-120-generator | Signal generator output (protocol and device) | COMPLETE | 2026-11-28 |
 | stage-125-generator-panel | Generator panel in the window | COMPLETE | 2026-11-29 |
+| stage-130-fnirsi-cross-check | Cross check with the FNIRSI 2C53T (meter reference) | COMPLETE | 2026-11-29 |
 | stage-130-fnirsi-cross-check | Cross check with the FNIRSI 2C53T (meter as the DC reference) | NOT STARTED | 2026-11-29 |
 
 ## Key commands
