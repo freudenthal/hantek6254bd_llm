@@ -2,10 +2,16 @@
 
 **Role:** open defects and missing work. Move a closed item to `known-gaps-closed.md`.
 **Cap:** 40 KB.
-**Updated:** 2026-11-29 (stage 135)
+**Updated:** 2026-11-29 (review of 2026-11-29)
 
 | ID | Gap | Impact | Found on | Planned stage |
 |---|---|---|---|---|
+| G-16 | `scope.py` uses `FULL_SCALE_STEP` in `_match_fullscale()` (line 728) but does not import it from `calibration.py`. The fallback slope branch of the gain calibration raises `NameError`. Found in the review of 2026-11-29; there since stage 106. | `--gain-cal` can stop with a traceback when two full-scale amplitudes are equal. | 2026-11-29 | 150 |
+| G-17 | A damaged or out-of-limit calibration file (`zero-trim.json`, `gain-match.json`, `volts-cal.json`) makes `Scope.open()` fail as a transport error. The GUI worker then opens the USB device again every 2 s with no end. | No device until the user finds and deletes the file; USB traffic continues. | 2026-11-29 | 160 |
+| G-18 | First frame after `open()` read 2.40 V instead of 2.00 V (stage 050, compensation output, 1 V/div). Not checked again and not fixed. | The first capture after a start or a reconnect can be wrong. | 2026-11-28 | 200 |
+| G-19 | The clipping flag compares codes with 0 and 255. With 1 or 2 ADC inputs the cmd `0x1E` stream gain is not 1024, so the saturated code can be another value. ASSUMPTION: not measured. | A clipped signal can show no "Clipped" flag with 1 or 2 channels on. | 2026-11-29 | backlog 250 |
+| G-20 | Trigger index error at 500 MSa/s and 1 GSa/s is −2.3 to +2.5 samples (stage 100, no limit set). At 1.56–250 MSa/s it is within ±1 sample. | Trigger point up to 2.5 samples off at the two fastest rates. | 2026-11-28 | none |
+| G-21 | No setting is kept between runs. V/div, probe, timebase, trigger, generator values, and the window size go back to the defaults at each start. | A ×10 probe reads 10× low after a restart until the user sets ×10 again. | 2026-11-29 | 180 |
 | G-14 | Hantek CH3 low-range input path is intermittent (stage 135): at ≤ 1 V/div CH3 read from 1/1.1 to exactly 1/10 of the other channels, changing within minutes; at 2–10 V/div it was always correct. Normal again after range changes (CH3 = CH1 × 1.00–1.03). Cause not known: the CH3 probe (the user's view) or a relay contact in the scope between the direct path and the ÷10 attenuator. Test: swap the CH3 probe with the probe of another channel; the fault follows the probe or stays on CH3. | CH3 volts can be up to 10× low at ≤ 1 V/div with no message. | 2026-11-29 | 145 |
 | G-15 | Smallest ranges against the meter (stage 135): 2 mV/div reads 13–14 % low and 5 mV/div 6 % low (raw factors of 3 runs, in `volts-cal.json`), but the factors repeat only to about ±2 % (zero drift G-08) and 2 mV/div was not verified. All channels read −5.5 mV at 0 V on 2 mV–0.1 V/div (stage 130 and 135; ground or input offset, not known). CH3 has no 2, 5 mV/div factor (G-14). | Volts at 2, 5 mV/div about ±2 %; offset −5.5 mV. | 2026-11-29 | 145 |
 | G-12 | Generator against the FNIRSI meter (stage 130): DC and offset 1.0695 × set + 11.3 mV; amplitude 2.7–3.7 % low (factory scale 0.911 applied as the DLL does). Stage 120 saw −5 % and +3.5 % because the Hantek also reads 2–6 % low (G-13): both are causes. | Generator output 3–7 % from the set value. | 2026-11-28 | 140 |

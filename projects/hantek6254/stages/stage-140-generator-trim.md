@@ -109,11 +109,19 @@ and amplitude within ±1 % against the meter, frequency within ±20 ppm of the H
 
 * Do steps 1–7. Ask the user step 6 before any USB call to the FNIRSI unit. Hantek CH1 is
   on the compensation output after stage 135: the user must move it back to Gen Out.
+* Stage 138 runs first. It moves the `export` inputs (`dc-fit.csv`, `amp.csv`, `clock.csv`,
+  `gaincheck-run*.csv`, `fnirsi-before.json`) to `.llm/instruments/crosscheck/data/`. Read
+  them from there (the `DATA` constant of `bench.py`), not from `.llm/scratch/crosscheck/`.
+  If stage 138 is not COMPLETE, stop and ask the user. At the close, do not delete an export
+  input.
+* Step 6: `gencheck` and `genpanel` open a bare `Scope` (C-03). They do not load
+  `volts-cal.json`, so they do not test the trim. Their runs here check only that nothing
+  else changed. Record a limit change as provisional. Stage 200 runs them on
+  `scope_factory()` and sets the final limits.
 
 ## Optional fixes
 
-* Move the `export` inputs (`dc-fit.csv`, `amp.csv`, `clock.csv`, `gaincheck-run*.csv`) out
-  of scratch to `instruments/crosscheck/data/` (stage 135, Open questions).
+* None. (The move of the `export` inputs out of scratch is stage 138.)
 
 ## Open questions
 
