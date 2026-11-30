@@ -27,9 +27,13 @@ you assume another cabling, and before you ask for a change: the user does the c
 
 ## 3. Results of stage 130 (where to read them)
 
-All numbers are "against the 2C53T meter (±0.5 %)". Files are in `.llm\scratch\crosscheck\`
-(scratch: copy what you keep). The `.llm` record is
-`.llm/projects/hantek6254/measurements.md` (stage 130 rows).
+All numbers are "against the 2C53T meter (±0.5 %)". The inputs that the records and
+`export` use are under git in `.llm\instruments\crosscheck\data\` (`dc-fit.csv`, `amp.csv`,
+`clock.csv`, `gaincheck-run1..3.csv`, `fnirsi-before.json`); the raw passes are in
+`data\raw\` (`dc.json`, `dc.csv`, `dc-passM.json`, `amp.json`, `load.csv`, `match.csv`,
+`rolloff.csv`, the points of the kept gaincheck runs). Stage 138 moved them there. The
+`.llm` record is `.llm/projects/hantek6254/measurements/stages-110-on.md` (stage 130 and
+135 rows).
 
 FNIRSI CH1 and CH2, counts per volt and zero count per range (`dc-fit.csv`, rows
 `unit = fnirsi`; probe ×1, firmware `7d7779f-dirty`, this unit, 2026-11-29). volts =
@@ -86,30 +90,33 @@ environment has `numpy` and `pyusb`. The script appends the FNIRSI host library 
 FNIRSI venv (`pyserial`) to `sys.path`; it installs nothing.
 
 ```powershell
-uv run --project hantek6254 python -I .llm\instruments\crosscheck\crosscheck.py <command>
+uv run --project hantek6254 python -I -B .llm\instruments\crosscheck\crosscheck.py <command>
 ```
+
+Inputs come from `data\` (frozen; see §3). All output goes to `.llm\scratch\crosscheck\`. A
+run becomes an input only by `gaincheck --keep` or by a copy that a stage plan names.
 
 | Command | Time | What it does |
 |---|---|---|
-| `info` | 15 s | FNIRSI status, state, tables; saves `fnirsi-before.json` only if it does not exist (delete it first to record a new "before" state). Hantek ID and calibration files. |
-| `dc` | 25 min | Pass M (meter mode): meter and Hantek CH1–CH4 at 56 levels (8 Hantek ranges, ±2.0 V), meter drift, generator sweep −3.4 to +3.4 V. Pass S (scope mode): Hantek again (repeat check), FNIRSI CH1, CH2 on ranges 0–9. Writes `dc.csv`, `dc.json`, `dc-fit.csv`. |
-| `dc --resume` | 7 min | Pass S FNIRSI part only, with the pass M rows of `dc.json`. |
+| `info` | 15 s | FNIRSI status, state, tables; saves `data\fnirsi-before.json` only if it does not exist (a stage plan must name a new "before" state). Hantek ID and calibration files. |
+| `dc` | 25 min | Pass M (meter mode): meter and Hantek CH1–CH4 at 56 levels (8 Hantek ranges, ±2.0 V), meter drift, generator sweep −3.4 to +3.4 V. Pass S (scope mode): Hantek again (repeat check), FNIRSI CH1, CH2 on ranges 0–9. Writes `dc.csv`, `dc.json`, `dc-fit.csv` to scratch; the other commands use `data\dc-fit.csv` until a stage plan copies the new one there. |
+| `dc --resume` | 7 min | Pass S FNIRSI part only, with the pass M rows of `dc.json` (scratch, else `data\raw\`). |
 | `dc --quick` | 2 min | Smoke run (2 Hantek ranges, FNIRSI range 6). Writes `dc-quick*`, not the results. |
-| `dcfit` | 2 s | The fits again from `dc.json`. No USB. |
+| `dcfit` | 2 s | The fits again from `dc.json` (scratch, else `data\raw\`). No USB. |
 | `load` | 4 min | Node voltage (Hantek) at −3.4 to +3.4 V with the FNIRSI in meter mode, then scope mode. |
 | `amp` | 3 min | Generator amplitude: square 0.05 Hz, meter plateaus (0.5–1.5 V); Hantek plateaus at 100 Hz (0.5–3 V). |
 | `match` | 30 s | Channel against channel: sine 1 kHz 1 V and DC −1, 0, +1 V. |
 | `rolloff` | 1 min | Sine 1 V, 1 kHz to 25 MHz, Hantek CH1 and FNIRSI CH1, in dB. |
 | `clock` | 1 min | Sine 1 and 10 kHz: frequency by each clock, ratio in ppm. |
-| `export` | 2 s | No USB. `volts-cal.json` from `dc-fit.csv` and `gaincheck-run*.csv` (mean; a channel path that failed in a run is not used). The old file goes to `volts-cal.json.bak`. |
-| `gaincheck [--exclude N]` | 4 min | Meter mode. 12 Hantek ranges, 7 levels each; volts of the product `decode()` with the file against the meter. Writes `gaincheck.csv` (rename it `gaincheck-run<N>.csv` to use it in `export`). |
-| `restore` | 15 s | FNIRSI settings back to `fnirsi-before.json`, Hantek generator off. |
+| `export` | 2 s | No USB. `volts-cal.json` from `data\dc-fit.csv` and `data\gaincheck-run*.csv` (mean; a channel path that failed in a run is not used). The old file goes to `volts-cal.json.bak`. |
+| `gaincheck [--exclude N] [--keep]` | 4 min | Meter mode. 12 Hantek ranges, 7 levels each; volts of the product `decode()` with the file against the meter. Writes `gaincheck.csv` and `gaincheck-points.csv` to scratch. `--keep` copies a complete run to `data\gaincheck-run<N>.csv` and `data\raw\gaincheck-points-run<N>.csv` (N = next number), so that `export` uses it. |
+| `restore` | 15 s | FNIRSI settings back to `data\fnirsi-before.json`, Hantek generator off. |
 
-`amp`, `match`, `rolloff`, `clock`, and `load` need `dc-fit.csv` (run `dc` first).
+`amp`, `match`, `rolloff`, `clock`, `load`, and `export` need `data\dc-fit.csv`.
 
-Each command (not `dcfit`) opens both units, and in a `finally` puts the FNIRSI settings of
-`.llm\scratch\crosscheck\fnirsi-before.json` back and switches the Hantek generator off. The
-last line is `N of M PASS`; exit code 0 = all PASS.
+Each command (not `dcfit`, `export`) opens both units, and in a `finally` puts the FNIRSI
+settings of `data\fnirsi-before.json` back and switches the Hantek generator off. The last
+line is `N of M PASS`; exit code 0 = all PASS.
 
 ## 5. How to add a check
 
@@ -118,15 +125,16 @@ last line is `N of M PASS`; exit code 0 = all PASS.
   of subcommands in its own file and import it next to `COMMANDS`.
 * Add a subcommand: a `cmd_<name>()` that calls `session(body)`, and an entry in
   `COMMANDS`. `body(dev, scope, results)` gets the FNIRSI `Device`, the Hantek
-  `Scope` (opened with the zero trim and gain match files that the GUI uses), and a list for
-  `check()`.
+  `Scope` (`open_hantek()`: zero trim and gain match only; no volts correction or generator
+  trim (raw codes)), and a list for `check()`.
 * Helpers: `hantek_generator()` (wave, frequency, amplitude = peak, offset), `hantek_codes()`
   (mean code of CH1–CH4), `hantek_frames()` (raw codes), `enter_meter()` and
   `meter_readings()` (new normal DC readings), `fnirsi_scope()` (mode, range, timebase, Auto,
   run), `fnirsi_frames()` and `fnirsi_counts()` (new captures after `head_skip`),
   `load_fits()`, `hantek_fit()`, `fnirsi_fit()` (gains from `dc`), `write_csv()`.
-* Write output only in `.llm\scratch\crosscheck\`. Record a result that matters in the
-  `.llm` records of your own project, and tell the user.
+* Write output only in `.llm\scratch\crosscheck\`. `data\` holds frozen inputs only: a
+  command never writes there, except `gaincheck --keep` and the `info` "before" state.
+  Record a result that matters in the `.llm` records of your own project, and tell the user.
 
 ## 6. Rules
 

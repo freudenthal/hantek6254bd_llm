@@ -19,8 +19,9 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[3]          # the workspace root (hantek\)
 FNIRSI = ROOT.parent / "fnirsi"
-OUT = ROOT / ".llm" / "scratch" / "crosscheck"
-BEFORE = OUT / "fnirsi-before.json"
+OUT = ROOT / ".llm" / "scratch" / "crosscheck"       # all output files
+DATA = Path(__file__).resolve().parent / "data"     # frozen inputs (stage 138)
+BEFORE = DATA / "fnirsi-before.json"
 
 # Reference §20: append (not insert), so that the hantek6254 packages come first.
 sys.path.append(str(FNIRSI / "OpenScope-2C53T" / "tools" / "openscope_host"))
@@ -68,7 +69,12 @@ def write_rows(name: str, rows: list[dict]) -> None:
 
 
 def read_rows(name: str) -> list[dict]:
-    return json.loads((OUT / f"{name}.json").read_text(encoding="utf-8"))
+    """The rows of `name`.json from OUT; if it is absent, from data/raw/ (stage 138)."""
+    path = OUT / f"{name}.json"
+    if not path.is_file():
+        path = DATA / "raw" / f"{name}.json"
+    say(f"read {path.relative_to(ROOT)}")
+    return json.loads(path.read_text(encoding="utf-8"))
 
 
 def say(text: str) -> None:
@@ -91,7 +97,8 @@ def fit_line(x, y):
 # Hantek
 
 def open_hantek() -> Scope:
-    """The scope with the zero trim and gain match files that the GUI uses."""
+    """The scope with the zero trim and gain match files that the GUI uses: zero trim and
+    gain match only; no volts correction or generator trim (raw codes)."""
     scope = Scope(zero_trim_path=default_trim_path(), gain_match_path=default_gain_path())
     scope.open()
     return scope
@@ -273,7 +280,8 @@ def session(body):
     try:
         dev = open_fnirsi()
         if not BEFORE.is_file():
-            raise SystemExit("Run `crosscheck info` first (it saves fnirsi-before.json).")
+            raise SystemExit("Run `crosscheck info` first (it saves "
+                             "instruments/crosscheck/data/fnirsi-before.json).")
         scope = open_hantek()
         body(dev, scope, results)
     finally:
@@ -399,12 +407,13 @@ def fnirsi_counts(dev: Device, count=4):
     return rows, waves
 
 
-# Gains from dc (dc-fit.csv): used to give volts in amp, match, rolloff.
+# Gains from dc (data/dc-fit.csv): used to give volts in amp, match, rolloff, export.
 
 def load_fits() -> list[dict]:
-    path = OUT / "dc-fit.csv"
+    path = DATA / "dc-fit.csv"
     if not path.is_file():
-        raise SystemExit("Run `crosscheck dc` first (amp, match, rolloff use its gains).")
+        raise SystemExit(f"No {path.relative_to(ROOT)} (amp, match, rolloff, export use "
+                         "its gains). A stage plan copies a new `dc` fit there.")
     rows = []
     with path.open(encoding="utf-8") as f:
         for r in csv.DictReader(f):

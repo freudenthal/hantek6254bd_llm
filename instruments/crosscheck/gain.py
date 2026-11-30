@@ -1,10 +1,14 @@
 r"""gain: the volts correction file of the application (stage 135).
 
-    crosscheck.py export      writes %LOCALAPPDATA%\hantek6254\volts-cal.json (no USB)
-    crosscheck.py gaincheck   Hantek volts (product decode() with the file) against the meter
+    crosscheck.py export            writes %LOCALAPPDATA%\hantek6254\volts-cal.json (no USB)
+    crosscheck.py gaincheck [--keep] Hantek volts (product decode() with the file) against
+                                    the meter
 
-`export` takes the factors of 0.01-2 V/div from `dc-fit.csv` (stage 130 `dc`), and the
-factors of the other ranges from `gaincheck.csv` when it has them. An existing file is copied
+`export` takes the factors of 0.01-2 V/div from `data/dc-fit.csv` (stage 130 `dc`) and the
+raw factors of the kept runs `data/gaincheck-run*.csv`; the other ranges come from the kept
+runs only. `gaincheck` writes `gaincheck.csv` and `gaincheck-points.csv` to scratch. Only
+`--keep` copies a complete run to `data/` as the next `gaincheck-run<N>.csv` (an `export`
+input) and `data/raw/gaincheck-points-run<N>.csv` (stage 138). An existing file is copied
 to `volts-cal.json.bak` first. The device string comes from the gain match file.
 
 `gaincheck` uses the FNIRSI meter only (meter mode). Node levels within -1.8 to +2.6 V (the
@@ -16,13 +20,14 @@ from __future__ import annotations
 
 import csv
 import json
+import re
 import shutil
 import sys
 import time
 
 import numpy as np
 
-from bench import (UNLOADED, OUT, SETTLE, check, enter_meter, fit_line, hantek_generator,
+from bench import (DATA, ROOT, UNLOADED, OUT, SETTLE, check, enter_meter, fit_line, hantek_generator,
                    load_fits, say, session, write_csv, meter_readings)
 from hantek6254.acquisition.decode import CENTER, CODES_PER_DIV, decode
 from hantek6254.device.calibration import (CalibrationError, VoltsCal, default_gain_path,
@@ -39,6 +44,7 @@ LEVELS = 7
 EXCLUDE = {int(a) - 1 for i, a in enumerate(sys.argv) if i and sys.argv[i - 1] == "--exclude"}
 """Channels (1-4 on the command line) left out of the checks: stage 135, CH3 (G-14)."""
 METER_COUNT = 10
+KEEP = "--keep" in sys.argv
 
 
 def generator_line() -> tuple[float, float]:
@@ -102,8 +108,29 @@ def cmd_gaincheck() -> int:
                 write_csv(GAINCHECK + "-points", rows)
         fits = gain_fits(rows, scope.volts_cal, results)
         write_csv(GAINCHECK, fits)
+        if KEEP:
+            keep_run()
 
     return session(body)
+
+
+def keep_run(data=DATA, out=OUT) -> tuple:
+    """Copy the last complete run (`gaincheck.csv`, `gaincheck-points.csv` in `out`) to
+    `data/gaincheck-run<N>.csv` and `data/raw/gaincheck-points-run<N>.csv`, N = 1 + the
+    highest run number in `data`. Return the two new paths."""
+    numbers = [int(m.group(1)) for p in data.glob(f"{GAINCHECK}-run*.csv")
+               if (m := re.fullmatch(rf"{GAINCHECK}-run(\d+)\.csv", p.name))]
+    n = 1 + max(numbers, default=0)
+    fits = data / f"{GAINCHECK}-run{n}.csv"
+    points = data / "raw" / f"{GAINCHECK}-points-run{n}.csv"
+    if fits.exists() or points.exists():
+        raise SystemExit(f"{fits.name} or {points.name} exists: not overwritten.")
+    points.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(out / f"{GAINCHECK}.csv", fits)
+    shutil.copyfile(out / f"{GAINCHECK}-points.csv", points)
+    for p in (fits, points):
+        say(f"kept {p.relative_to(ROOT) if p.is_relative_to(ROOT) else p}")
+    return fits, points
 
 
 def gain_fits(rows, cal: VoltsCal, results) -> list[dict]:
@@ -178,7 +205,8 @@ def healthy(rows, stage130: dict) -> set[tuple[int, str]]:
 
 def cmd_export() -> int:
     """Factor = mean of stage 130 `dc` (0.01-2 V/div) and the raw factors of each healthy
-    gaincheck run (`gaincheck-run*.csv`, set 1234). Other ranges: mean of the healthy runs."""
+    kept gaincheck run (`data/gaincheck-run*.csv`, set 1234). Other ranges: mean of the
+    healthy runs."""
     gain_file = default_gain_path()
     try:
         device = json.loads(gain_file.read_text(encoding="utf-8"))["device"]
@@ -189,7 +217,7 @@ def cmd_export() -> int:
         if r["unit"] == "hantek" and r["what"].startswith("CH"):
             stage130[(int(r["what"][2:]) - 1, r["range_v_div"])] = 1 + r["gain_error_pct"] / 100
     values = {k: [v] for k, v in stage130.items()}
-    runs = sorted(OUT.glob(f"{GAINCHECK}-run*.csv"))
+    runs = sorted(DATA.glob(f"{GAINCHECK}-run*.csv"))
     used = 0
     for path in runs:
         with path.open(encoding="utf-8") as f:

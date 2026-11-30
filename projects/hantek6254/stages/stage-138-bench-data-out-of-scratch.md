@@ -1,6 +1,6 @@
 # Stage 138 — Bench data out of scratch
 
-**Status:** NOT STARTED
+**Status:** IN PROGRESS
 **Updated:** 2026-11-29
 **Cap:** 16 KB of plan text. 3 run log entries.
 
@@ -144,6 +144,27 @@ USB call. It runs before stage 140.
 ## New corrections
 
 ## Run log
+
+### Run 2026-11-29 (claude-opus-5-5)
+
+* **Did:** Steps 1–9. Baseline 322 passed in 7.82 s. The grep of step 2 found no read
+  outside the list. 17 files copied to `data/` (7) and `data/raw/` (10), 675 166 bytes, each
+  `cmp`-equal to its scratch source. `bench.py`: `DATA`, `BEFORE` under `DATA`,
+  `load_fits()` from `DATA`, `read_rows()` falls back to `data/raw/` and prints the path it
+  read. `gain.py`: `keep_run()`, `gaincheck --keep`, `export` globs `DATA`. Offline `export`
+  (temporary `LOCALAPPDATA`): same device, same 46 factors, same reference text (same date);
+  the real `%LOCALAPPDATA%\hantek6254\*.json` hashes did not change. `keep_run()` on a copy
+  of `data/` gave `gaincheck-run4.csv` and `raw/gaincheck-points-run4.csv`.
+  `measurements.md`: index 613 bytes; `stages-030-107.md` 21 950 bytes (89 rows),
+  `stages-110-on.md` 8 517 bytes (28 rows); the sorted rows are the same as the 117 old rows.
+* **Deviations from the initial plan:**
+  1. Step 8 "keep the row order": the old table had one stage 107 row after the stage
+     110–120 rows (a late append). The split by stage range puts it last in
+     `stages-030-107.md`. The order in each shard is the old order.
+  2. `load_fits()` now reads only `data/dc-fit.csv`. A new `dc` run writes its fit to
+     scratch; `amp`, `match`, `rolloff`, `load`, `export` use it only after a stage plan
+     copies it to `data/` (`handoff.md` §4 says so).
+* **Left:** steps 10–12.
 
 ## Mandatory actions for the next run
 

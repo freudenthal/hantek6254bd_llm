@@ -10,8 +10,8 @@
 * `known-gaps.md` G-12, G-07.
 * `decisions.md` §130 Generator control from the vendor DLL code, §140 Generator panel,
   §150 The FNIRSI meter is the DC reference, §160 Volts correction.
-* `measurements.md`, the stage 130 rows "Hantek generator DC", "Hantek generator amplitude",
-  "Clocks".
+* `measurements/stages-110-on.md`, the stage 130 rows "Hantek generator DC", "Hantek
+  generator amplitude", "Clocks".
 * `.llm/instruments/crosscheck/handoff.md` §2–§6, and `gain.py` (`export`, `gaincheck`).
 * Product: `device/generator.py` (`amplitude_word()`, `offset_word()`, `frequency_word()`,
   `cmd_parameters()`), `device/scope.py` (`set_generator()`), `device/calibration.py`

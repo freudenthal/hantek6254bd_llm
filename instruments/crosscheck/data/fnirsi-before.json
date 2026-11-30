@@ -1,0 +1,392 @@
+{
+ "saved": "2026-11-29 17:15:52",
+ "status": {
+  "proto_version": 1,
+  "mode": 0,
+  "battery_pct": 100,
+  "flags": 3,
+  "battery_mv": 4267,
+  "uptime_ms": 3571987,
+  "usb_tx_stalls": 0,
+  "usb_heals": 0,
+  "fw_version": "OpenScope Nov 29 2026 09:11:47 7d7779f-dirty",
+  "mode_name": "scope"
+ },
+ "scope_state": {
+  "mode": "scope",
+  "running": true,
+  "timebase_idx": 16,
+  "timebase_code": 16,
+  "trig_mode": "auto",
+  "trig_edge": "rising",
+  "trig_source": "CH1",
+  "trig_level": -37,
+  "vdiv": [
+   5,
+   6
+  ],
+  "enabled": [
+   true,
+   true
+  ],
+  "probe": [
+   1,
+   1
+  ]
+ },
+ "meter_function": 0,
+ "siggen": {
+  "version": 1,
+  "waveform": 0,
+  "freq_mhz": 1000000,
+  "amp_mvpp": 3000,
+  "duty_pct": 50,
+  "output_on": false,
+  "owner": 0,
+  "actual_mhz": 0
+ },
+ "description": {
+  "version": 1,
+  "samples_per_div": 32,
+  "rates": [
+   [
+    125000000,
+    1
+   ],
+   [
+    125000000,
+    1
+   ],
+   [
+    125000000,
+    1
+   ],
+   [
+    125000000,
+    1
+   ],
+   [
+    125000000,
+    1
+   ],
+   [
+    50000000,
+    1
+   ],
+   [
+    25000000,
+    1
+   ],
+   [
+    12500000,
+    1
+   ],
+   [
+    5000000,
+    1
+   ],
+   [
+    2500000,
+    1
+   ],
+   [
+    1250000,
+    1
+   ],
+   [
+    500000,
+    1
+   ],
+   [
+    250000,
+    2
+   ],
+   [
+    125000,
+    2
+   ],
+   [
+    50000,
+    2
+   ],
+   [
+    25000,
+    2
+   ],
+   [
+    12500,
+    2
+   ],
+   [
+    5000,
+    2
+   ],
+   [
+    2500,
+    2
+   ],
+   [
+    1250,
+    2
+   ],
+   [
+    500,
+    2
+   ]
+  ],
+  "counts_per_div": 32,
+  "ranges": [
+   [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ],
+    [
+     414515,
+     1
+    ],
+    [
+     642675,
+     2
+    ],
+    [
+     1264448,
+     2
+    ],
+    [
+     2603085,
+     2
+    ],
+    [
+     8215232,
+     1
+    ],
+    [
+     10367886,
+     1
+    ]
+   ],
+   [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ],
+    [
+     279386,
+     1
+    ],
+    [
+     617062,
+     2
+    ],
+    [
+     1227942,
+     2
+    ],
+    [
+     2466778,
+     2
+    ],
+    [
+     6586023,
+     1
+    ],
+    [
+     12512000,
+     1
+    ]
+   ]
+  ],
+  "trigger": {
+   "level_min": -100,
+   "level_max": 100,
+   "center_code": 128,
+   "num": 256,
+   "den": 206,
+   "code_min": 1,
+   "code_max": 254,
+   "record_offset": -28
+  },
+  "probe": [
+   1,
+   1
+  ],
+  "skipped": [],
+  "identity": {
+   "uid": "0e9274030080006e2094cc07",
+   "api_level": 5,
+   "target": "guest-coldtrace",
+   "git_rev": "7d7779f-dirty",
+   "flags": 1
+  },
+  "meter_functions": [
+   {
+    "id": 0,
+    "usable": true,
+    "name": "DC Voltage",
+    "unit": "V"
+   },
+   {
+    "id": 1,
+    "usable": true,
+    "name": "AC Voltage",
+    "unit": "V"
+   },
+   {
+    "id": 2,
+    "usable": false,
+    "name": "DC mA",
+    "unit": "mA"
+   },
+   {
+    "id": 3,
+    "usable": false,
+    "name": "DC Current",
+    "unit": "A"
+   },
+   {
+    "id": 4,
+    "usable": false,
+    "name": "AC mA",
+    "unit": "mA"
+   },
+   {
+    "id": 5,
+    "usable": false,
+    "name": "AC Current",
+    "unit": "A"
+   },
+   {
+    "id": 6,
+    "usable": true,
+    "name": "Resistance",
+    "unit": "kOhm"
+   },
+   {
+    "id": 7,
+    "usable": true,
+    "name": "Continuity",
+    "unit": "Ohm"
+   },
+   {
+    "id": 8,
+    "usable": true,
+    "name": "Diode",
+    "unit": "V"
+   },
+   {
+    "id": 9,
+    "usable": false,
+    "name": "Capacitance",
+    "unit": "nF"
+   },
+   {
+    "id": 10,
+    "usable": false,
+    "name": "Temperature",
+    "unit": "C"
+   }
+  ],
+  "siggen": {
+   "output_path": true,
+   "freq_min_mhz": 1000,
+   "freq_max_mhz": 50000000,
+   "freq_step_mhz": 1000,
+   "amp_max_mvpp": 3000,
+   "amp_step_mv": 100,
+   "duty_min": 0,
+   "duty_max": 100,
+   "waveforms": [
+    {
+     "id": 0,
+     "has_duty": false,
+     "name": "Sine"
+    },
+    {
+     "id": 1,
+     "has_duty": true,
+     "name": "Square"
+    },
+    {
+     "id": 2,
+     "has_duty": true,
+     "name": "Sawtooth"
+    },
+    {
+     "id": 3,
+     "has_duty": false,
+     "name": "Half Wave"
+    },
+    {
+     "id": 4,
+     "has_duty": false,
+     "name": "Full Wave"
+    },
+    {
+     "id": 5,
+     "has_duty": false,
+     "name": "Step"
+    },
+    {
+     "id": 6,
+     "has_duty": false,
+     "name": "Rev Step"
+    },
+    {
+     "id": 7,
+     "has_duty": false,
+     "name": "Exp Rise"
+    },
+    {
+     "id": 8,
+     "has_duty": false,
+     "name": "Exp Fall"
+    },
+    {
+     "id": 9,
+     "has_duty": false,
+     "name": "DC"
+    },
+    {
+     "id": 10,
+     "has_duty": false,
+     "name": "Multi-tone"
+    },
+    {
+     "id": 11,
+     "has_duty": false,
+     "name": "Sinc Pulse"
+    },
+    {
+     "id": 12,
+     "has_duty": false,
+     "name": "Lorentz"
+    }
+   ]
+  }
+ }
+}

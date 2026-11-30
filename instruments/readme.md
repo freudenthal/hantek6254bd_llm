@@ -11,3 +11,7 @@ An instrument has three properties.
 If a source file passes 40 KB, split the instrument by concern. Give each file one job.
 
 Output goes to `scratch/`. Never to this directory.
+
+Frozen input data that a document cites may live in `<instrument>/data/`. An instrument
+adds a file there only by an explicit step (an option such as `--keep`, or a copy that a
+stage plan names).
