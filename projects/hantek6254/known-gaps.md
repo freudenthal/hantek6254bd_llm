@@ -2,11 +2,10 @@
 
 **Role:** open defects and missing work. Move a closed item to `known-gaps-closed.md`.
 **Cap:** 40 KB.
-**Updated:** 2026-12-03 (stage 150)
+**Updated:** 2026-12-03 (stage 160)
 
 | ID | Gap | Impact | Found on | Planned stage |
 |---|---|---|---|---|
-| G-17 | A damaged or out-of-limit calibration file (`zero-trim.json`, `gain-match.json`, `volts-cal.json`) makes `Scope.open()` fail as a transport error. The GUI worker then opens the USB device again every 2 s with no end. | No device until the user finds and deletes the file; USB traffic continues. | 2026-11-29 | 160 |
 | G-18 | First frame after `open()` read 2.40 V instead of 2.00 V (stage 050, compensation output, 1 V/div). Not checked again and not fixed. | The first capture after a start or a reconnect can be wrong. | 2026-11-28 | 200 |
 | G-19 | The clipping flag compares codes with 0 and 255. With 1 or 2 ADC inputs the cmd `0x1E` stream gain is not 1024, so the saturated code can be another value. ASSUMPTION: not measured. | A clipped signal can show no "Clipped" flag with 1 or 2 channels on. | 2026-11-29 | backlog 250 |
 | G-20 | Trigger index error at 500 MSa/s and 1 GSa/s is −2.3 to +2.5 samples (stage 100, no limit set). At 1.56–250 MSa/s it is within ±1 sample. | Trigger point up to 2.5 samples off at the two fastest rates. | 2026-11-28 | none |

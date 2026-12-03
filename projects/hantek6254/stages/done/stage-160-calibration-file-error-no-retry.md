@@ -1,7 +1,7 @@
 # Stage 160 — A damaged calibration file stops the retry loop
 
-**Status:** NOT STARTED
-**Updated:** 2026-11-29
+**Status:** COMPLETE
+**Updated:** 2026-12-03
 **Cap:** 16 KB of plan text. 3 run log entries.
 
 ## Required reading
@@ -107,62 +107,53 @@ covers `scope_factory()` and the USB branch of `app.main()`.
 
 ## Acceptance criteria
 
-* [ ] `Scope.open()` with a damaged zero trim, gain match or volts correction file raises
+* [x] `Scope.open()` with a damaged zero trim, gain match or volts correction file raises
       `CalibrationFileError`, which is not a `TransportError`, and the transport is closed
       (the updated and the new tests). A damaged EEPROM table still raises `CaptureError`
       (`test_open_rejects_bad_signature_and_closes` unchanged).
-* [ ] GUI: with a damaged `volts-cal.json` at the default path and `retry_ms=20`, the
+* [x] GUI: with a damaged `volts-cal.json` at the default path and `retry_ms=20`, the
       factory is called exactly once in 200 ms. The state label is "No device", the buttons
       are off, and the message starts with "Error:", holds the file path and "Delete", and
       does not hold "Trying again" (test).
-* [ ] A `TransportError` at open still retries and reconnects:
+* [x] A `TransportError` at open still retries and reconnects:
       `test_open_error_shows_and_disables_buttons`,
       `test_window_connects_when_scope_is_connected`, `test_transport_error_closes_and_retries`
       pass unchanged. A `RuntimeError` at open gives `failed`, one factory call in 200 ms,
       and no retry (test).
-* [ ] `zero_calibration()` with a damaged gain match file and `gain_calibration()` with a
+* [x] `zero_calibration()` with a damaged gain match file and `gain_calibration()` with a
       damaged zero trim file return 1, print a "failed" line that holds the path, raise no
       exception, and write no output file (tests).
-* [ ] `app.main([])` with `LOCALAPPDATA` = `tmp_path` and a `FakeWindow` gives a
+* [x] `app.main([])` with `LOCALAPPDATA` = `tmp_path` and a `FakeWindow` gives a
       `device_factory` whose `func` is `Scope` and whose keywords equal
       `{zero_trim_path: default_trim_path(), gain_match_path: default_gain_path(),
       volts_cal_path: default_volts_path()}` (test).
-* [ ] `test_gui.py` has the autouse `usb.core.find` guard, and all its tests pass with it.
-* [ ] Verification passes: pytest count and time, I-03, I-01.
-* [ ] Records updated; G-17 closed.
+* [x] `test_gui.py` has the autouse `usb.core.find` guard, and all its tests pass with it.
+* [x] Verification passes: pytest count and time, I-03, I-01.
+* [x] Records updated; G-17 closed.
 
 ## New corrections
 
+* None.
+
 ## Run log
+
+* **2026-12-03, run 1 (steps 1–7):** Gate: stage 150 COMPLETE. Baseline 392 passed in
+  8.64 s. `scope.py` `open()`: the three wraps removed (the EEPROM table wrap stays).
+  `worker.py`: `except TransportError` → `_lose()`; `except Exception` → new `_fail_open()`
+  (`stop()`, close, `closed`, `failed`; for `CalibrationFileError` the text adds "Delete the
+  file or make it again:" and the path); module text and `closed` docstring. `app.py`: the
+  two CLI commands catch `(TransportError, CalibrationFileError)`. Tests: 2 changed and 1
+  new in `test_scope.py` / `test_volts_cal.py` (its `CaptureError` import removed: not used
+  now); `test_gui.py` autouse guard and 5 new tests. The 3 open tests and the 2 GUI tests
+  fail on the stage 150 product; the 2 CLI tests and the `app.main([])` test pass on it too
+  (the old `CaptureError` was a `TransportError`: they guard the new path). Final: 398
+  passed in 15.88 s; I-03 398 passed; I-01 no match. G-17 closed.
+* **Deviations:** none.
+* **Left:** none.
 
 ## Mandatory actions for the next run
 
-* Stage 150 must be COMPLETE first: it adds `CalibrationFileError` (a `CalibrationError`
-  with `path`) and the shared load policy. If it is not, stop and ask the user.
-* The line numbers in this file are from commit `e011c2e` (stage 135). Stages 140 and 150
-  move them. Find the code by name.
-* No bench. Do not open USB. Every new test uses `SimulatedScope` or a `Scope` on
-  `fake_usb` with `finder_for(...)`. Never call the factory of `scope_factory()` as it is.
-* The file budget is full (6 files). Do not edit `gui/window.py`: the worker gets the window
-  state with the signals that exist (`closed`, then `failed`). Both are queued signals from
-  the worker thread, so they arrive in order.
-* Retry only on `TransportError`. `CaptureError` is a `TransportError`, so a damaged EEPROM
-  table at open still retries. ASSUMPTION: `Transport.open()` maps every
-  pyusb `USBError` to a `TransportError` (`transport.py` `open()` and `_map_usb_error()`),
-  so a replug still retries. `usb.core.NoBackendError` (no libusb DLL) now stops: it is
-  permanent.
-* A `SettingsError` from `apply()` in `open_device()` now also stops with no retry. That is
-  correct: the same settings fail every time.
-* The worker's `_handle()` (errors after open) does not change.
-* Stage 140 adds the `generator` limits to `volts-cal.json`. A value out of limit is a
-  `CalibrationFileError` too; the same no-retry path covers it.
-* I-03: run the suite with `usb.core.find` patched to return `None` (a scratch wrapper that
-  patches it and calls `pytest.main(["-q"])`), as in stage 135. I-01:
-  `git grep -i -E "HTHardDll|HTSoftDll|Hantek6000B.*\.sys"` in `hantek6254\` gives no code
-  match.
-* Measurements: write the verification row in the `measurements/` shard that the index
-  names for this stage range (stage 138 split). ASSUMPTION: the shard exists.
-* Use the Write tool for any scratch Python script and run it with `python -I` (C-01).
+* None. The stage is COMPLETE. The open question below (a Retry button) goes to stage 170.
 
 ## Optional fixes
 

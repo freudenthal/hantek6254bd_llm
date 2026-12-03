@@ -1,6 +1,6 @@
 # hantek6254 — system: GUI
 
-**Updated:** 2026-11-29 (stage 125)
+**Updated:** 2026-12-03 (stage 160)
 **Cap:** 40 KB.
 
 ## Files
@@ -58,8 +58,12 @@ missing or lost scope and connect again.
   in `_pending`, and the next capture is armed at once (not in Single). The pending frame is
   sent when 1/30 s has passed since the last frame. Single stops after one frame.
 * Errors: `CaptureError` → `failed`, arm again, continue. Other `TransportError` → stop, close
-  the device, `closed(message)`, start the retry timer. A failed open does the same. Any other
-  exception → `failed`, stop. In Auto mode, no frame in `AUTO_TIMEOUT_S` (2 s) + 3 × record
+  the device, `closed(message)`, start the retry timer. A `TransportError` at open does the
+  same. Any other exception at open (for example `CalibrationFileError`, a damaged
+  calibration file) is permanent (stage 160): stop, close, `closed(message)`, then
+  `failed(message)` (for a damaged file + "Delete the file or make it again: <path>"), no
+  retry; the window shows "No device", buttons off, "Error: ...". The user fixes the file
+  and starts the application again. Any other exception after open → `failed`, stop. In Auto mode, no frame in `AUTO_TIMEOUT_S` (2 s) + 3 × record
   time → `CaptureError`.
 * After a reconnect the state is Stopped. The settings stay.
 * Generator (stage 125): `AcquisitionWorker(generator=...)` keeps the panel settings. Each

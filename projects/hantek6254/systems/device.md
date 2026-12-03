@@ -54,7 +54,7 @@ set the signal generator output.
   EEPROM `0x1B00`; a bad signature gives gain ×1, `amplitude.valid` False), makes
   `device_id` from the ID string, and loads the zero trim from `zero_trim_path` (constructor
   argument, None = no trim; a file of another device is ignored; a damaged file gives
-  `CaptureError`). `apply()` sends offset DAC = midpoint + trim(channel, range, multiplier)
+  `CalibrationFileError` from stage 160, `CaptureError` before). `apply()` sends offset DAC = midpoint + trim(channel, range, multiplier)
   when it changes, and cmd `0x1E` with the stream gains of `AmplitudeTable.gain()` when they
   change (`decisions.md` §70, §80). `calibrate_zero(progress, channels)` measures the trim
   with the inputs open (raises `CaptureError` if an input is not at 0 V) and returns a
@@ -83,8 +83,9 @@ set the signal generator output.
   temporary file in the same folder, then replaces the file (a failure leaves the old
   file and no temporary file). `load()`: a missing file or a file of another device gives
   an empty object; a file that is not a JSON object, or a parse or check error, raises
-  `CalibrationFileError` (a `CalibrationError` with `path`; `Scope.open()` still gives
-  `CaptureError`, stage 160 changes that). A channel field must be an int from 0 to 3
+  `CalibrationFileError` (a `CalibrationError` with `path`). Stage 160: `Scope.open()` lets
+  it out as it is (it is not a `TransportError`) and closes the transport; a damaged
+  EEPROM table still gives `CaptureError`. A channel field must be an int from 0 to 3
   (not 1.0 or true). A zero trim step must be within ±`ZERO_TRIM_LIMIT` (0x4000).
 * `Settings(ranges, coupling, rate, depth, channels)`. `ranges` are volts per division from
   `RANGES` (2 mV to 10 V). `coupling` is `"DC"` or `"AC"`. `channels` is a sorted tuple of
