@@ -2,11 +2,10 @@
 
 **Role:** open defects and missing work. Move a closed item to `known-gaps-closed.md`.
 **Cap:** 40 KB.
-**Updated:** 2026-12-03 (stage 140)
+**Updated:** 2026-12-03 (stage 150)
 
 | ID | Gap | Impact | Found on | Planned stage |
 |---|---|---|---|---|
-| G-16 | `scope.py` uses `FULL_SCALE_STEP` in `_match_fullscale()` (line 728) but does not import it from `calibration.py`. The fallback slope branch of the gain calibration raises `NameError`. Found in the review of 2026-11-29; there since stage 106. | `--gain-cal` can stop with a traceback when two full-scale amplitudes are equal. | 2026-11-29 | 150 |
 | G-17 | A damaged or out-of-limit calibration file (`zero-trim.json`, `gain-match.json`, `volts-cal.json`) makes `Scope.open()` fail as a transport error. The GUI worker then opens the USB device again every 2 s with no end. | No device until the user finds and deletes the file; USB traffic continues. | 2026-11-29 | 160 |
 | G-18 | First frame after `open()` read 2.40 V instead of 2.00 V (stage 050, compensation output, 1 V/div). Not checked again and not fixed. | The first capture after a start or a reconnect can be wrong. | 2026-11-28 | 200 |
 | G-19 | The clipping flag compares codes with 0 and 255. With 1 or 2 ADC inputs the cmd `0x1E` stream gain is not 1024, so the saturated code can be another value. ASSUMPTION: not measured. | A clipped signal can show no "Clipped" flag with 1 or 2 channels on. | 2026-11-29 | backlog 250 |

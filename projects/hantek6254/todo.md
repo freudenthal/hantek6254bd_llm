@@ -7,9 +7,11 @@
 ## Current state
 
 * **Active stage:** none.
-* **Last action:** 2026-12-03: stage 140 complete (criterion 7 not met: G-22, G-07).
-  Generator trim in `volts-cal.json` (§170): DC within 2 mV, amplitude −0.5 to +1.3 %,
-  frequency within 1 ppm; G-12 closed; new G-22 (GUI frame rate), G-23 (slow square).
+* **Last action:** 2026-12-03: stage 150 complete. One atomic save and one load policy
+  for the 3 calibration files (`CalibrationFileError`, channel and step checks); G-16
+  closed; rate bound, `apply()` retry, short poll replies. C-02 write log identical.
+  Before: 2026-12-03: stage 140 complete (criterion 7 not met: G-22, G-07).
+  Generator trim in `volts-cal.json` (§170); G-12 closed; new G-22, G-23.
   Before: 2026-12-03: stage 145 complete. CH3 ÷10 fault not reproduced after a
   probe reseat (G-14 open, likely the probe ×1/×10 switch); CH3 gain is 1.4 % above the
   others (corrected). 2, 5 mV/div factors by a 10 mV/div transfer: 5 mV/div ±0.35 %,
@@ -17,10 +19,10 @@
   probe on CH3) on the bench.
   Before: 138 (bench data under git), 135 (volts correction), 130 (FNIRSI cross
   check), 125 (generator panel).
-* **Next action:** Stage 150, then 160, 170, 180, 190, 200, 210 (written 2026-11-29). The
+* **Next action:** Stage 160, then 170, 180, 190, 200, 210 (written 2026-11-29). The
   user starts each stage.
-* **Verification:** 2026-12-03 (stage 140), `uv run pytest -q` in `hantek6254\`: 338 passed
-  in 14.25 s.
+* **Verification:** 2026-12-03 (stage 150), `uv run pytest -q` in `hantek6254\`: 392 passed
+  in 9.25 s.
   Hardware: `gentrim` 6 of 6 PASS, `genpanel` 7 of 8 (stage 140); `gaincheck --small`
   5, 10 mV/div PASS (stage 145); `gaincheck` 0.01–10 V/div
   PASS, `guilive` 12 of 12 PASS (stage 135);
@@ -55,7 +57,7 @@
 | stage-138-bench-data-out-of-scratch | Bench data out of scratch | COMPLETE | 2026-11-29 |
 | stage-140-generator-trim | Generator trim | COMPLETE | 2026-12-03 |
 | stage-145-ch3-probe-swap-small-ranges | CH3 probe swap and the smallest ranges | COMPLETE | 2026-12-03 |
-| stage-150-calibration-files-device-hardening | Calibration file safety and device hardening | NOT STARTED | 2026-11-29 |
+| stage-150-calibration-files-device-hardening | Calibration file safety and device hardening | COMPLETE | 2026-12-03 |
 | stage-160-calibration-file-error-no-retry | A damaged calibration file stops the retry loop | NOT STARTED | 2026-11-29 |
 | stage-170-gui-error-reporting-status | GUI error reporting and calibration status | NOT STARTED | 2026-11-29 |
 | stage-180-window-state-persistence | Save and restore the window state | NOT STARTED | 2026-11-29 |

@@ -1,6 +1,6 @@
 # hantek6254 — system: device
 
-**Updated:** 2026-11-28 (stage 120)
+**Updated:** 2026-12-03 (stage 150)
 **Cap:** 40 KB.
 
 ## Files
@@ -17,7 +17,9 @@
   `ZeroTrim`, `default_trim_path()`, `Calibration.codes_per_step()` (stage 105);
   `GainMatch`, `branch_errors()`, `fine_gain_writes()`, `default_gain_path()`, `BRANCH_PHASES`,
   `FULL_SCALE` (stage 106); `lane_order()`, `GainMatch.inputs`, 4-input `BRANCH_PHASES`
-  (stage 107).
+  (stage 107); `VoltsCal`, `default_volts_path()` (stage 135); `GeneratorTrim` (stage
+  140); `CalibrationFileError`, `ZERO_TRIM_LIMIT`, `_UnitFile` (one `save()` with
+  `_atomic_write()`, one `load()`) (stage 150).
 * `hantek6254/src/hantek6254/device/generator.py` (stage 120) — `GeneratorSettings`,
   `GeneratorError`, `WAVES`, `FREQUENCY_MAX`, `OUTPUT_MAX`, `dds_scale()`, `frequency_word()`,
   `amplitude_word()`, `offset_word()`, `wave_points()`, `cmd_on_off()`, `cmd_control()`,
@@ -77,16 +79,28 @@ set the signal generator output.
   that it can use (k channels below it), all usable ranges (`_scan_signals()`), target = the
   channel alone at 25 MSa/s, 3 passes, then a check in `input_residual`. A new run replaces
   the 1- and 2-input branch codes (no mean). File version 3; version 2 loads.
+* Stage 150: `GainMatch`, `ZeroTrim` and `VoltsCal` share `_UnitFile`. `save()` writes a
+  temporary file in the same folder, then replaces the file (a failure leaves the old
+  file and no temporary file). `load()`: a missing file or a file of another device gives
+  an empty object; a file that is not a JSON object, or a parse or check error, raises
+  `CalibrationFileError` (a `CalibrationError` with `path`; `Scope.open()` still gives
+  `CaptureError`, stage 160 changes that). A channel field must be an int from 0 to 3
+  (not 1.0 or true). A zero trim step must be within ±`ZERO_TRIM_LIMIT` (0x4000).
 * `Settings(ranges, coupling, rate, depth, channels)`. `ranges` are volts per division from
   `RANGES` (2 mV to 10 V). `coupling` is `"DC"` or `"AC"`. `channels` is a sorted tuple of
   0-based inputs. `depth` must be in `depths_for(lane_count(channels))`.
-* `validate(settings)` raises `SettingsError` for a bad setting. `apply(settings)` sends only
-  the changed parts and returns the actual sample rate. A second call with the same settings
-  sends nothing.
+* `validate(settings)` raises `SettingsError` for a bad setting, also for a capture window
+  of more than 0xFFFFFFFF clock ticks at the actual rate (depth 4096: below about 89 Sa/s;
+  stage 150). `apply(settings)` sends only the changed parts and returns the actual sample
+  rate. A second call with the same settings sends nothing. `apply()` sets `settings` to
+  None before its first write, so after a failure the next call sends all (stage 150).
 * `Trigger(source, falling, level, auto)`. `level` is an ADC code (128 = centre, 25 codes per
   division). `auto=True` gives a frame without a trigger event.
 * `arm(trigger)` starts a capture. `poll()` returns `None` if the capture is not done, else a
-  `Frame`. In normal mode, done without a trigger raises `CaptureError`.
+  `Frame`. In normal mode, done without a trigger raises `CaptureError`. A status reply of
+  less than 1 byte or an address reply of less than 5 bytes raises `CaptureError`
+  ("Short status reply: n bytes", "Short address reply: n bytes"). After the status read,
+  only "not ready" keeps the capture armed; an exception leaves it not armed (stage 150).
 * `capture(trigger, timeout=3.0, interval=0.006)`: arm, then poll until a frame or a timeout
   (`CaptureError`).
 * `read_frozen(address)` reads the frozen record again from a start address. It gives the same

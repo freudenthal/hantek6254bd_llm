@@ -1,7 +1,7 @@
 # Stage 150 — Calibration file safety and device-layer hardening
 
-**Status:** NOT STARTED
-**Updated:** 2026-11-29
+**Status:** COMPLETE
+**Updated:** 2026-12-03
 **Cap:** 16 KB of plan text. 3 run log entries.
 
 ## Required reading
@@ -124,74 +124,67 @@ write sequence stays byte-identical (C-02), and the user's current files still l
 
 ## Acceptance criteria
 
-* [ ] `scope.py` imports `FULL_SCALE_STEP` and `_match_fullscale()` is annotated
+* [x] `scope.py` imports `FULL_SCALE_STEP` and `_match_fullscale()` is annotated
       `-> float`. A test with equal amplitudes (`_phase_amplitudes` replaced by a constant)
       gives `per_code == FULL_SCALE_STEP` and a code within `FULL_SCALE_LIMIT`, with no
       `NameError`.
-* [ ] One atomic save path for `GainMatch`, `ZeroTrim` and `VoltsCal`. A parametrized test
+* [x] One atomic save path for `GainMatch`, `ZeroTrim` and `VoltsCal`. A parametrized test
       makes the write fail (`os.replace` raises `OSError`): the old file is byte-identical
       and no temporary file stays in the folder, for each class.
-* [ ] One load policy: a file holding `[]`, `null` or `"x"` raises `CalibrationFileError`
+* [x] One load policy: a file holding `[]`, `null` or `"x"` raises `CalibrationFileError`
       with `path` set, for all three classes (parametrized test). A missing file or another
       device gives an empty object. The existing round-trip and damaged-file tests pass
       unchanged, and `Scope.open()` still raises `CaptureError` for a damaged file
       (`test_damaged_zero_trim_raises_and_closes`, `test_damaged_file_stops_open`
       unchanged). The module text lists the six contents and the three file names.
-* [ ] `ZeroTrim` refuses a step with `|s| > 0x4000`, and all three classes refuse a channel
+* [x] `ZeroTrim` refuses a step with `|s| > 0x4000`, and all three classes refuse a channel
       of `1.0` or `true`, with `CalibrationFileError` (tests). `calcheck.py` loads the three
       files in `%LOCALAPPDATA%\hantek6254` with the new checks, each not empty, before and
       after the change.
-* [ ] `Scope.validate()` raises `SettingsError` for depth 4096 at 10 Sa/s, and the fake
+* [x] `Scope.validate()` raises `SettingsError` for depth 4096 at 10 Sa/s, and the fake
       device logs no USB write (test).
-* [ ] After a scripted TransportError on the first relay write of a channel-only change, a
+* [x] After a scripted TransportError on the first relay write of a channel-only change, a
       second identical `apply()` resends the route (`0x3A`, `0x3B`), the relays, and the
       gain register (test). A short status reply (0 bytes) and a short address reply
       (2 bytes) raise `CaptureError` with "Short ... reply" and leave `_armed` as `None`
       (tests).
-* [ ] C-02: `writelog-end.txt` is byte-identical to `writelog-start.txt`. Only the
+* [x] C-02: `writelog-end.txt` is byte-identical to `writelog-start.txt`. Only the
       retry-after-error path changed, so no bench check of the gain registers is needed.
-* [ ] Verification passes: pytest count and time, I-03, I-01. Records updated; G-16
+* [x] Verification passes: pytest count and time, I-03, I-01. Records updated; G-16
       closed.
 
 ## New corrections
 
+* None. Note for C-02: make both write logs with the same shell. PowerShell `>` writes
+  UTF-16; a Bash `>` file is UTF-8 and differs at byte 1.
+
 ## Run log
+
+* **2026-12-03, run 1 (steps 1–7):** Gate: stage 140 COMPLETE. Baseline 338 passed in
+  8.41 s. `writelog-start.txt`: 275 entries (as the dry run). `calcheck.py` PASS: zero trim
+  144, gain match 22, volts 48 and the generator trim. Product: `scope.py` imports
+  `FULL_SCALE_STEP`, `_match_fullscale() -> float`, rate bound in `validate()`,
+  `settings = None` in `apply()`, short replies in `poll()`; `calibration.py` `_UnitFile`
+  (`_atomic_write()`, one `load()`), `CalibrationFileError`, `_is_channel()`,
+  `_json_object()`, `ZERO_TRIM_LIMIT`, module text. Tests: +48 in `test_calibration.py`, +6
+  in `test_scope.py` (the 6 fail on the old `scope.py`). The 140 tests in
+  `test_volts_cal.py` pass with no change. Final: 392 passed in 9.25 s; I-03 392 passed;
+  I-01 no match; `writelog-end.txt` byte-identical (`fc.exe /b`, 13021 bytes); `calcheck.py`
+  PASS. G-16 closed. `writelog.py` is as in Deliverables (no change).
+* **Deviations:**
+  1. `poll()`: no `try`/`finally`. Just after the status read it moves `_armed` to a local
+     and sets it to None; only "not ready" puts it back. Same effect, and an error in
+     `read_frozen()` now also leaves the capture not armed.
+  2. `_is_channel(ch)` returns a bool, so each entry keeps its own error message.
+  3. The load policy is a base class `_UnitFile` (with `KIND` for the message);
+     `_json_object()` in each `from_json()` refuses a file that is not a JSON object.
+  4. Optional fix not done: `CalibrationFileError` is not exported from `device/__init__.py`
+     (stage 160 imports it from `device.calibration`).
+* **Left:** none.
 
 ## Mandatory actions for the next run
 
-* Stage 140 must be COMPLETE first: it adds `GeneratorTrim` and `VoltsCal.generator` to
-  `calibration.py` and the trim to `set_generator()` in `scope.py`. If it is not, stop and
-  ask the user. Stage 150 does not need stage 145. If the boot protocol picks 145 first,
-  run 150 first only if the user says so.
-* The line numbers in this file are from commit `e011c2e` (stage 135). Stage 140 moves
-  them. Find the code by name.
-* Do step 2 before you edit any product file. If `writelog-start.txt` is made after an
-  edit, the C-02 check proves nothing.
-* No bench. Do not open USB. Do not write the user's files in `%LOCALAPPDATA%\hantek6254`;
-  `calcheck.py` only reads them. On 2026-11-29 they held 138 zero trim steps (−123 to
-  −49), 12 gain match full-scale entries, and 46 volts factors. After stage 140 the volts
-  file can also hold `generator`.
-* If `calcheck.py` fails before the change, stop and ask the user (the files are not
-  valid now). If it fails only after the change, a new check is too strict: change the
-  check, not the user's file.
-* If the two write logs differ outside the retry path, stop. Find the cause and fix it. If
-  the normal path must change, ask the user: C-02 then needs a bench check that each gain
-  register still acts (for example fine gain ±63 → ±0.77 %).
-* The refactor must keep the 140 tests in `tests/test_volts_cal.py` green with no change.
-* To fail one relay write in a test, wrap `dev.write` of the fake device and raise
-  `usb_error(-1)` once for data `8, 0, b0, b1, b2, b3, 1, 0` (relay bytes are not 0; an
-  ADC SPI write also starts with `8, 0` but byte 2 is 0).
-* I-03: run the suite with `usb.core.find` patched to return `None` (a scratch wrapper that
-  patches it and calls `pytest.main(["-q"])`), as in stage 135. I-01:
-  `git grep -i -E "HTHardDll|HTSoftDll|Hantek6000B.*\.sys"` in `hantek6254\` gives no code
-  match.
-* Measurements: stage 138 splits `measurements.md` into `measurements/` with an index.
-  Write the verification row in the shard that the index names for this stage range.
-  ASSUMPTION: the shard exists after stage 138.
-* Baseline on 2026-11-29 before stage 140: 322 passed in 10.42 s. Stage 140 adds tests, so
-  use the count from step 1.
-* Stage 190 uses the same `writelog.py` script. The scratch folder is deleted at the
-  close, so write any change to the script in the run log.
+* None. The stage is COMPLETE. Stage 190: write `writelog.py` again from the Deliverables of this file, and make both logs with the same shell.
 
 ## Optional fixes
 
