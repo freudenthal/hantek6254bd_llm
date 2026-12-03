@@ -7,32 +7,20 @@
 ## Current state
 
 * **Active stage:** none.
-* **Last action:** 2026-12-03: stage 190 complete. `scope.py` cut into `frontend.py`,
-  `record.py` and `autocal.py` (932 → 531 lines); no behaviour change (C-02 write log
-  identical, tests not changed); I-06 comments state what is verified.
-  Before: 2026-12-03: stage 180 complete. The real scope window saves and
-  restores its setup in `window-state.json` (§180); generator output off at start.
-  Before: 2026-12-03: stage 170 complete. One error box at a time (Stop
-  first), both entries log and set the hook, device events logged with repeats
-  collapsed, elided message label, `Cal: zero gain volts` in the status bar.
-  Before: 2026-12-03: stage 160 complete. A damaged calibration file gives
-  `CalibrationFileError` at open; the GUI reports it once with the path and does not
-  retry; the CLI calibration commands return 1; G-17 closed.
-  Before: 2026-12-03: stage 150 complete. One atomic save and one load policy
-  for the 3 calibration files (`CalibrationFileError`, channel and step checks); G-16
-  closed; rate bound, `apply()` retry, short poll replies. C-02 write log identical.
-  Before: 2026-12-03: stage 140 complete (criterion 7 not met: G-22, G-07).
-  Generator trim in `volts-cal.json` (§170); G-12 closed; new G-22, G-23.
-  Before: 145 (CH3 probe, 2 and 5 mV/div, G-15), 138, 135, 130, 125.
-* **Next action:** Stage 200, then 210 (written 2026-11-29). The user starts each
-  stage.
-* **Verification:** 2026-12-03 (stage 190), `uv run pytest -q` in `hantek6254\`: 437 passed
-  in 12.82 s. `guishot` PASS (stage 180).
-  Hardware: `gentrim` 6 of 6 PASS, `genpanel` 7 of 8 (stage 140); `gaincheck --small`
-  5, 10 mV/div PASS (stage 145); `gaincheck` 0.01–10 V/div
-  PASS, `guilive` 12 of 12 PASS (stage 135);
-  `crosscheck` all subcommands PASS (stage 130); `genpanel` 8 of 8 PASS; `gencheck` all PASS; `guilive` 12 of 12 PASS (stage 115, Run 28.3 frames/s). `accuracy` (stage 107): `--signal
-  1,2` all PASS; `--signal 3,4` all PASS except 3 marginal trigger cases (G-11).
+* **Last action:** 2026-12-03: stage 200 complete. `gencheck` and `genpanel` on
+  `scope_factory()` with final limits (amplitude 2 %, offset 2 % + 35 mV; panel ±3 %, ±1.5 %);
+  AC coupling verified (G-07 AC half closed); the first frame after open read 10–16 % high,
+  so the worker drops it (G-18 closed); G-22 not reproduced; `guilive --replug` PASS twice.
+  Before: 190 (`scope.py` split), 180 (window state), 170 (error box, cal label), 160
+  (no retry on a damaged file), 150 (calibration file safety), 145, 140, 138, 135.
+* **Next action:** Stage 210 (written 2026-11-29). The user starts each stage.
+* **Bench:** Hantek CH1 (probe ×1) on the probe compensation output (stage 200).
+* **Verification:** 2026-12-03 (stage 200), `uv run pytest -q` in `hantek6254\`: 438 passed
+  in 10.85 s. `guishot` PASS (stage 180).
+  Hardware (stage 200): `gencheck sweep` all PASS but 25 MHz on the node (G-07), `live`,
+  `keep`; `genpanel` 9 of 9; `capturecheck --signal`, `--ac` PASS; `guilive` 12 of 12,
+  `--replug` PASS. Earlier: `gentrim` 6 of 6 (140); `gaincheck --small` (145);
+  `gaincheck` 0.01–10 V/div (135); `crosscheck` (130); `accuracy` (107, G-11).
 * **Blocked on:** nothing.
 * **Uncommitted work:** none.
 
@@ -67,7 +55,7 @@
 | stage-170-gui-error-reporting-status | GUI error reporting and calibration status | COMPLETE | 2026-12-03 |
 | stage-180-window-state-persistence | Save and restore the window state | COMPLETE | 2026-12-03 |
 | stage-190-split-scope-module | Split scope.py by concern | COMPLETE | 2026-12-03 |
-| stage-200-generator-instruments-ac-first-frame | Generator instruments on the application scope, AC coupling, first frame | NOT STARTED | 2026-11-29 |
+| stage-200-generator-instruments-ac-first-frame | Generator instruments on the application scope, AC coupling, first frame | COMPLETE | 2026-12-03 |
 | stage-210-records-readme-refresh | Records and README refresh | NOT STARTED | 2026-11-29 |
 
 ## Key commands

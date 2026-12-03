@@ -1,35 +1,60 @@
-"""gencheck: signal generator (DDS) loopback checks on the real scope (stage 120).
+"""gencheck: signal generator (DDS) loopback checks on the real scope (stages 120, 200).
 
 The generator output ("Gen Out") must be on CH1 (BNC cable or probe at x1). Other inputs may
-be open. Commands as `references/hantek-sdk.md` §60 (read from HTHardDll.dll).
+be open. Commands as `references/hantek-sdk.md` §60 (read from HTHardDll.dll). Run from the
+workspace root:
 
-  uv run --project hantek6254 python .llm/instruments/gencheck/gencheck.py info
-  uv run --project hantek6254 python .llm/instruments/gencheck/gencheck.py raw
-  uv run --project hantek6254 python .llm/instruments/gencheck/gencheck.py [sweep [MAX_HZ]] | keep | live
+  uv run --project hantek6254 python -I -B .llm/instruments/gencheck/gencheck.py info
+  uv run --project hantek6254 python -I -B .llm/instruments/gencheck/gencheck.py raw
+  uv run --project hantek6254 python -I -B .llm/instruments/gencheck/gencheck.py [sweep [MAX_HZ]] | keep | live [--raw]
 
 `sweep` (default) checks amplitude, offset, DC, square duty, ramp, and 1 Hz to 25 MHz.
 `keep` checks the state after close and reopen. `live` changes the settings while on.
-`info` prints the DDS calibration words (EEPROM 0x15E0) and the FPGA version. `raw` sends the
-DLL commands for a 1 kHz sine, 1 V amplitude, measures CH1, then switches the output off.
-Exit 0 = all PASS.
+`sweep`, `keep` and `live` use the scope of the application (`scope_factory()`, stage 200: the
+generator trim and the volts correction of the user files). `--raw` uses a bare `Scope` (no
+user file) for them. `info` prints the DDS calibration words (EEPROM 0x15E0) and the FPGA
+version. `raw` sends one 1 kHz sine, 1 V amplitude on a bare `Scope`, measures CH1, then
+switches the output off. Exit 0 = all PASS.
 """
 
 from __future__ import annotations
 
-import math
-import struct
 import sys
-import time
 
-import numpy as np
+sys.dont_write_bytecode = True
 
-from hantek6254.acquisition.decode import CODES_PER_DIV, decode, volts_to_code
-from hantek6254.analysis.measure import measure
-from hantek6254.device.generator import GeneratorSettings
-from hantek6254.device.scope import Scope, Settings, Trigger
-from hantek6254.gui.controls import timebase_rate
+import dataclasses  # noqa: E402
+import math  # noqa: E402
+import struct  # noqa: E402
+import time  # noqa: E402
+
+import numpy as np  # noqa: E402
+
+from hantek6254.acquisition.decode import CODES_PER_DIV, decode, volts_to_code  # noqa: E402
+from hantek6254.analysis.measure import measure  # noqa: E402
+from hantek6254.device.generator import GeneratorSettings  # noqa: E402
+from hantek6254.device.scope import Scope, Settings, Trigger  # noqa: E402
+from hantek6254.gui.app import scope_factory  # noqa: E402
+from hantek6254.gui.controls import timebase_rate  # noqa: E402
 
 KINDS = {0: "sine", 1: "ramp", 2: "square", 4: "dc"}
+
+# sweep limits, stage 200: 2 x the worst error of two runs on scope_factory() (trim and volts
+# correction), rounded up to 0.5 % and 5 mV, not tighter than 1.5 %. Worst errors: amplitude
+# +0.76 % (-2.22 % at 100 mV); offset and DC -15.9 mV at 0 V, 0.85 % of the set value at
+# +-1 to +-2 V. Stage 120 limits (bare Scope, factory scale, G-12): 7 %, 10 %, 5 % + 25 mV.
+AMP_LIMIT = 2.0
+"""Percent, amplitude 200 mV and more."""
+AMP_LIMIT_SMALL = 4.5
+"""Percent, amplitude below 200 mV."""
+OFFSET_GAIN = 0.02
+"""Offset and DC limit: OFFSET_GAIN x |set value| + OFFSET_ZERO volts."""
+OFFSET_ZERO = 0.035
+
+
+def open_scope(raw: bool = False) -> Scope:
+    """The scope of the application (user files), or a bare Scope with `raw`. Not opened."""
+    return Scope() if raw else scope_factory()()
 
 
 def capture_ch1(scope: Scope, seconds_per_div: float, scale: float = 1.0,
@@ -51,7 +76,7 @@ def report(name: str, ok: bool, text: str) -> bool:
     return ok
 
 
-def setup(scope: Scope, kind: int, freq: float, amp_mv: int, offset_mv: int, cal: float = 1.0,
+def setup(scope: Scope, kind: int, freq: float, amp_mv: int, offset_mv: int,
           duty: float = 0.5) -> None:
     """Set the generator with the product code (Scope.set_generator)."""
     scope.set_generator(GeneratorSettings(KINDS[kind], freq, amp_mv / 1000, offset_mv / 1000,
@@ -59,24 +84,24 @@ def setup(scope: Scope, kind: int, freq: float, amp_mv: int, offset_mv: int, cal
 
 
 def output_off(scope: Scope) -> None:
-    g = scope.generator or GeneratorSettings()
-    scope.set_generator(GeneratorSettings(g.wave, g.frequency, g.amplitude, g.offset, g.duty,
-                                          False))
+    scope.set_generator(dataclasses.replace(scope.generator or GeneratorSettings(),
+                                            enabled=False))
 
 
-def dll_cal(scope: Scope) -> float:
-    return scope.dds_scale
+def describe(scope: Scope) -> None:
+    correction = scope.volts_cal
+    print(f"dds_scale {scope.dds_scale:.4f}, generator trim {correction.generator or 'none'}, "
+          f"volts factors {len(correction)}")
 
 
 def raw() -> int:
     """First test: 1 kHz sine, 1000 mV amplitude (2 Vpp), offset 0, then off."""
     ok = True
     with Scope() as scope:
-        cal = dll_cal(scope)
-        print(f"cal {cal:.4f}")
+        describe(scope)
         volts, rate, m = capture_ch1(scope, 1e-3)
         print(f"before: Vpp {m.peak_to_peak:.3f} V, mean {m.mean:+.3f} V")
-        setup(scope, 0, 1000.0, 1000, 0, cal)
+        setup(scope, 0, 1000.0, 1000, 0)
         time.sleep(0.2)
         volts, rate, m = capture_ch1(scope, 1e-3)
         freq = m.frequency or 0.0
@@ -113,40 +138,43 @@ def levels(volts):
     return float(bottom.mean()), float(top.mean()), float(high.mean())
 
 
-def sweep(argv) -> int:
-    """The generator against the set values. Limits from the stage 120 measurements: the
-    amplitude is about 5 % low and the offset 3.5 % high with the factory scale (G-12)."""
+def sweep(argv, raw_scope: bool = False) -> int:
+    """The generator against the set values. With the scope of the application the output
+    has the generator trim and the volts correction (stages 135, 140); the limits are set
+    from two stage 200 runs (2 x the worst error, not tighter than 1.5 %)."""
     ok = True
-    with Scope() as scope:
-        cal = dll_cal(scope)
-        print(f"cal {cal:.4f}")
+    with open_scope(raw_scope) as scope:
+        describe(scope)
         # Amplitude (sine 1 kHz): set peak mV, V/div
         for amp, scale in ((100, 0.05), (500, 0.2), (1000, 0.5), (2000, 1.0), (3500, 2.0)):
-            setup(scope, 0, 1000.0, amp, 0, cal)
+            setup(scope, 0, 1000.0, amp, 0)
             volts, rate, m = capture_ch1(scope, 0.5e-3, scale, 65536 // 4)
             rms_amp = m.rms * math.sqrt(2)   # sine amplitude from RMS (less noise than peaks)
             err = (rms_amp - amp / 1000) / (amp / 1000) * 100
-            ok &= report(f"amp {amp} mV", abs(err) < (10 if amp < 200 else 7) and not m.clipped,
-                         f"{scale} V/div: amplitude (RMS x 1.414) {rms_amp:.4f} V ({err:+.2f} %), "
-                         f"Vpp {m.peak_to_peak:.3f}, mean {m.mean:+.4f}, f {m.frequency or 0:.3f}")
+            limit = AMP_LIMIT_SMALL if amp < 200 else AMP_LIMIT
+            ok &= report(f"amp {amp} mV", abs(err) < limit and not m.clipped,
+                         f"{scale} V/div: amplitude (RMS x 1.414) {rms_amp:.4f} V ({err:+.2f} %, "
+                         f"limit {limit:g} %), Vpp {m.peak_to_peak:.3f}, mean {m.mean:+.4f}, "
+                         f"f {m.frequency or 0:.3f}")
         # Offset (sine 1 kHz, 500 mV)
         for off in (-2000, -1000, 0, 1000, 2000):
-            setup(scope, 0, 1000.0, 500, off, cal)
+            setup(scope, 0, 1000.0, 500, off)
             volts, rate, m = capture_ch1(scope, 0.5e-3, 1.0, 16384, off / 1000)
-            ok &= report(f"offset {off:+} mV",
-                         abs(m.mean - off / 1000) < 0.05 * abs(off) / 1000 + 0.025,
-                         f"mean {m.mean:+.4f} V ({(m.mean - off / 1000) * 1000:+.1f} mV), "
-                         f"amplitude {math.sqrt(2) * float(volts.std()):.4f}")
+            limit = OFFSET_GAIN * abs(off) / 1000 + OFFSET_ZERO
+            ok &= report(f"offset {off:+} mV", abs(m.mean - off / 1000) < limit,
+                         f"mean {m.mean:+.4f} V ({(m.mean - off / 1000) * 1000:+.1f} mV, limit "
+                         f"{limit * 1000:.0f} mV), amplitude {math.sqrt(2) * float(volts.std()):.4f}")
         # DC (type 4): output = offset
         for off in (-1500, 0, 1500):
-            setup(scope, 4, 1000.0, 1000, off, cal)
+            setup(scope, 4, 1000.0, 1000, off)
             volts, rate, m = capture_ch1(scope, 0.5e-3, 0.5, 16384, off / 1000)
-            ok &= report(f"DC {off:+} mV",
-                         abs(m.mean - off / 1000) < 0.05 * abs(off) / 1000 + 0.025,
-                         f"mean {m.mean:+.4f} V, Vpp {m.peak_to_peak:.3f}")
+            limit = OFFSET_GAIN * abs(off) / 1000 + OFFSET_ZERO
+            ok &= report(f"DC {off:+} mV", abs(m.mean - off / 1000) < limit,
+                         f"mean {m.mean:+.4f} V ({(m.mean - off / 1000) * 1000:+.1f} mV, limit "
+                         f"{limit * 1000:.0f} mV), Vpp {m.peak_to_peak:.3f}")
         # Square: levels, duty, polarity after a rising trigger at t = 0
         for duty in (0.5, 0.3):
-            setup(scope, 2, 1000.0, 1000, 0, cal, duty)
+            setup(scope, 2, 1000.0, 1000, 0, duty)
             volts, rate, m = capture_ch1(scope, 0.2e-3, 0.5, 16384)
             lo, hi, frac = levels(volts)
             ok &= report(f"square duty {duty}", abs(frac - duty) < 0.03
@@ -156,7 +184,7 @@ def sweep(argv) -> int:
         # Ramp (type 1): duty = rising part. Rising fraction from the times of the minimum
         # and the maximum in a smoothed period.
         for duty in (0.5, 0.9):
-            setup(scope, 1, 1000.0, 1000, 0, cal, duty)
+            setup(scope, 1, 1000.0, 1000, 0, duty)
             volts, rate, m = capture_ch1(scope, 0.2e-3, 0.5, 16384)
             period = int(round(rate / 1000))
             smooth = np.convolve(volts, np.ones(period // 50) / (period // 50), "same")
@@ -171,7 +199,7 @@ def sweep(argv) -> int:
         if argv:
             cases = [c for c in cases if c[0] <= float(argv[0])]
         for freq, tdiv in cases:
-            setup(scope, 0, freq, 1000, 0, cal)
+            setup(scope, 0, freq, 1000, 0)
             time.sleep(0.1 if freq >= 10 else 2.5)
             volts, rate, m = capture_ch1(scope, tdiv, 0.5, 16384 if freq > 10 else 65536)
             f = m.frequency or 0.0
@@ -183,14 +211,14 @@ def sweep(argv) -> int:
     return 0 if ok else 1
 
 
-def keep() -> int:
+def keep(raw_scope: bool = False) -> int:
     """Does the output stay after close, and after the start-up of a new session?"""
-    with Scope() as scope:
-        setup(scope, 0, 1000.0, 1000, 0, dll_cal(scope))
+    with open_scope(raw_scope) as scope:
+        setup(scope, 0, 1000.0, 1000, 0)
         volts, rate, m = capture_ch1(scope, 0.5e-3, 0.5)
         print(f"on:            amplitude {math.sqrt(2) * float(volts.std()):.4f} V")
     time.sleep(1.0)
-    with Scope() as scope:     # open runs the start-up sequence; no generator command
+    with open_scope(raw_scope) as scope:   # open runs the start-up; no generator command
         volts, rate, m = capture_ch1(scope, 0.5e-3, 0.5)
         print(f"after reopen:  amplitude {math.sqrt(2) * float(volts.std()):.4f} V, "
               f"f {m.frequency or 0:.2f}")
@@ -205,10 +233,10 @@ def keep() -> int:
     return 0
 
 
-def live() -> int:
+def live(raw_scope: bool = False) -> int:
     """Changes while the output is on: frequency, amplitude, wave, duty, then off."""
     ok = True
-    with Scope() as scope:
+    with open_scope(raw_scope) as scope:
         setup(scope, 0, 1000.0, 1000, 0)
         steps = [("frequency 2 kHz", (0, 2000.0, 1000, 0, 0.5), 2000.0, 1.0),
                  ("amplitude 0.5 V", (0, 2000.0, 500, 0, 0.5), 2000.0, 0.5),
@@ -216,7 +244,7 @@ def live() -> int:
                  ("duty 0.25", (2, 2000.0, 500, 0, 0.25), 2000.0, 0.5),
                  ("offset +1 V", (2, 2000.0, 500, 1000, 0.25), 2000.0, 0.5)]
         for name, (kind, f_set, amp_mv, off_mv, duty), freq, amp in steps:
-            setup(scope, kind, f_set, amp_mv, off_mv, duty=duty)
+            setup(scope, kind, f_set, amp_mv, off_mv, duty)
             volts, rate, m = capture_ch1(scope, 0.2e-3, 0.5, 16384, off_mv / 1000)
             lo, hi, frac = levels(volts)
             half = math.sqrt(2) * float(volts.std()) if kind == 0 else (hi - lo) / 2
@@ -232,17 +260,19 @@ def live() -> int:
 
 
 def main(argv: list[str]) -> int:
+    raw_scope = "--raw" in argv
+    argv = [a for a in argv if a != "--raw"]
     mode = argv[0] if argv else "sweep"
     if mode == "info":
         return info()
     if mode == "raw":
         return raw()
     if mode == "sweep":
-        return sweep(argv[1:])
+        return sweep(argv[1:], raw_scope)
     if mode == "keep":
-        return keep()
+        return keep(raw_scope)
     if mode == "live":
-        return live()
+        return live(raw_scope)
     print("Unknown mode.")
     return 2
 

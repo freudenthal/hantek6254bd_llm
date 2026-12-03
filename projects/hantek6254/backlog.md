@@ -22,4 +22,6 @@
 | 350 | Volts correction in the product | Only a `.llm` instrument can make `volts-cal.json`. Add `hantek6254 --volts-cal` with typed meter readings. | 200 |
 | 360 | Upstream record compatibility | Stage 135 ASSUMPTION: does hantek6254bd-mac refuse the `gains` key? Needs the user's permission to fetch the upstream code. Then save in the upstream format or document the difference. | 150 |
 | 370 | Averaging | The record format has average data. An Average 1–64 control lowers random noise on small repeating signals. | 290 |
+| 390 | `guilive --replug` check | Step 13a passes on any left-over `Trying again` message: in stage 200 run 2 a USB drop before the ACTION line made 13a PASS with no pull. Check a new `closed` after the ACTION line; also the calibration label after a reconnect. | none |
+| 400 | AC low-frequency corner | Stage 200 `--ac` gives only the 1 kHz tilt (0.11 %). A corner sweep needs the generator on CH1 in AC. | none |
 | 380 | Python 3.12 patch update | The venv runs CPython 3.12.0. The user installs a current 3.12.x, recreates the venv, and runs the suite and `guishot`. | none |

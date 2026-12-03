@@ -1,19 +1,23 @@
-r"""genpanel: the generator panel of the main window on the real scope (stage 125).
+r"""genpanel: the generator panel of the main window on the real scope (stages 125, 200).
 
 Gen Out must be on CH1 (BNC cable or probe at x1). Run from the workspace root:
-    uv run --project hantek6254 python .llm\instruments\genpanel\genpanel.py
+    uv run --project hantek6254 python -I -B .llm\instruments\genpanel\genpanel.py
+
+Every scope here is the scope of the application (`scope_factory()`, C-03): the generator trim
+and the volts correction of the user files.
 
 Steps (each prints PASS or FAIL):
-1. A plain Scope switches the output on (sine 1 kHz, 1 V) and closes, as an earlier session.
-2. MainWindow(device_factory=Scope), offscreen. The panel default (output off) goes to the
-   scope at open: CH1 is flat.
-3. Panel sine 1 kHz, 2 Vpp, output on: CH1 frequency within 0.1 %, Vpp (from RMS) -10 % to
-   +2 % (G-12).
+1. A scope switches the output on (sine 1 kHz, 1 V) and closes, as an earlier session.
+2. MainWindow(device_factory=scope_factory()), offscreen. The panel default (output off) goes
+   to the scope at open: CH1 is flat.
+3. Panel sine 1 kHz, 2 Vpp, output on: CH1 frequency within 0.1 %, Vpp (from RMS) within
+   SINE_VPP (stage 200: the trim and the volts correction).
 4. Square 10 kHz, duty 25 %, 50 us/div: frequency within 0.1 %, high part 0.25 +- 0.02.
-5. DC, level 1 V: CH1 mean 1 V -2 % to +5 % (G-12) and flat.
+5. DC, level 1 V: CH1 mean 1 V within DC_MEAN (stage 200) and flat.
 6. Sine 1 kHz, Run, frequency up one step (2 kHz) during Run: frames continue, no error.
-   Single: 2 kHz.
-7. Close the window: a new Scope reads a flat CH1 (the output is off).
+   Single: 2 kHz. The window image goes to `.llm/scratch/genpanel/window-generator.png`
+   (a failed save is a FAIL).
+7. Close the window: a new scope reads a flat CH1 (the output is off).
 Exit code 0 = all PASS.
 """
 
@@ -21,6 +25,9 @@ import math
 import os
 import sys
 import time
+from pathlib import Path
+
+sys.dont_write_bytecode = True
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 os.environ.setdefault("QT_QPA_FONTDIR", "C:/Windows/Fonts")
@@ -32,9 +39,18 @@ from gencheck import capture_ch1, levels  # noqa: E402
 
 from hantek6254.acquisition.decode import CODES_PER_DIV  # noqa: E402
 from hantek6254.analysis import measure  # noqa: E402
-from hantek6254.device import GeneratorSettings, Scope  # noqa: E402
+from hantek6254.device import GeneratorSettings  # noqa: E402
+from hantek6254.gui.app import scope_factory  # noqa: E402
 from hantek6254.gui.controls import TIMEBASES  # noqa: E402
 from hantek6254.gui.window import MainWindow  # noqa: E402
+
+OUT_DIR = Path(__file__).resolve().parents[2] / "scratch" / "genpanel"
+
+# Limits in percent, stage 200: 2 x the worst error of two runs on scope_factory(), rounded
+# up to 0.5 %, not tighter than 1.5 % (worst: sine Vpp +1.45 %, DC mean -0.74 %). Stage 125
+# (bare Scope, G-12): sine Vpp -10 to +2, DC mean -2 to +5.
+SINE_VPP = (-3.0, 3.0)
+DC_MEAN = (-1.5, 1.5)
 
 results = []
 
@@ -73,14 +89,14 @@ def set_wave(panel, wave):
 
 def main():
     # 1. An earlier session leaves the output on.
-    with Scope() as scope:
+    with scope_factory()() as scope:
         scope.set_generator(GeneratorSettings("sine", 1000.0, 1.0, 0.0, 0.5, True))
         volts, rate, m = capture_ch1(scope, 0.5e-3)
         check("1 output on before the window", m.peak_to_peak > 1.5,
               f"Vpp {m.peak_to_peak:.3f} V")
 
     app = QApplication.instance() or QApplication(sys.argv[:1])
-    window = MainWindow(device_factory=Scope, device_name="USB")
+    window = MainWindow(device_factory=scope_factory(), device_name="USB")
     window.resize(1400, 760)
     window.show()
     panel, c = window.generator, window.controls
@@ -97,7 +113,7 @@ def main():
         vpp = 2 * math.sqrt(2) * m.rms
         err = (vpp / 2.0 - 1) * 100
         f = m.frequency or 0.0
-        check("3 sine 1 kHz 2 Vpp", abs(f - 1000) < 1 and -10 < err < 2,
+        check("3 sine 1 kHz 2 Vpp", abs(f - 1000) < 1 and SINE_VPP[0] < err < SINE_VPP[1],
               f"f {f:.3f} Hz, Vpp (RMS) {vpp:.3f} V ({err:+.1f} %), mean {m.mean:+.3f} V")
 
         # 4. Square 10 kHz, duty 25 %.
@@ -117,7 +133,7 @@ def main():
         panel.offset_box.setValue(1.0)
         volts, m = single(window)
         err = (m.mean - 1.0) * 100
-        check("5 DC 1 V", -2 < err < 5 and m.peak_to_peak < 0.15,
+        check("5 DC 1 V", DC_MEAN[0] < err < DC_MEAN[1] and m.peak_to_peak < 0.15,
               f"mean {m.mean:+.4f} V ({err:+.1f} %), Vpp {m.peak_to_peak:.3f} V")
 
         # 6. A change during Run.
@@ -140,12 +156,14 @@ def main():
         f = m.frequency or 0.0
         check("6 change during Run", fps > 15 and not message and abs(f - 2000) < 2,
               f"{fps:.1f} frames/s after the change, message {message!r}, f {f:.3f} Hz")
-        window.grab().save(".llm/scratch/genpanel/window-generator.png")
+        OUT_DIR.mkdir(parents=True, exist_ok=True)
+        image = OUT_DIR / "window-generator.png"
+        check("6 window image saved", window.grab().save(str(image)), str(image))
     finally:
         window.close()
 
     # 7. The output is off after the window closes.
-    with Scope() as scope:
+    with scope_factory()() as scope:
         volts, rate, m = capture_ch1(scope, 0.5e-3)
         check("7 output off after close", m.peak_to_peak < 0.15,
               f"Vpp {m.peak_to_peak:.3f} V, mean {m.mean:+.3f} V")

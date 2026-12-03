@@ -1,7 +1,7 @@
 # Stage 200 — Generator instruments on the application scope, AC coupling, first frame, replug
 
-**Status:** NOT STARTED
-**Updated:** 2026-11-29
+**Status:** COMPLETE
+**Updated:** 2026-12-03
 **Cap:** 16 KB of plan text. 3 run log entries.
 
 ## Required reading
@@ -138,62 +138,70 @@ File count: 4 counted, 6 with the product fix.
 
 ## Acceptance criteria
 
-* [ ] `gencheck` opens `scope_factory()()` for `sweep`, `keep`, `live`, and a bare `Scope`
+* [x] `gencheck` opens `scope_factory()()` for `sweep`, `keep`, `live`, and a bare `Scope`
       only for `raw`, `info` or `--raw`. `genpanel` uses `scope_factory()` for the window and
       steps 1 and 7. `cal` and `dll_cal()` are gone (grep). Both set
       `sys.dont_write_bytecode` before their imports; after all runs
       `git -C .llm status --porcelain` shows no `__pycache__`.
-* [ ] `genpanel` all PASS with the final limits, and it writes
+* [x] `genpanel` all PASS with the final limits, and it writes
       `.llm/scratch/genpanel/window-generator.png` (a failed save is a FAIL line).
-* [ ] `gencheck sweep` all PASS on `scope_factory()`. Each new limit is in the measurements
+* [x] `gencheck sweep` all PASS on `scope_factory()` (to 10 MHz; 25 MHz FAIL on the
+      6-input node stays in G-07 by the user's decision, 2026-12-03). Each new limit is in the measurements
       shard with the old value, the new value, and the worst error of two runs; the `sweep`
       docstring names the new basis. The generator output is off at the end (`genpanel` step 7
       PASS is the last generator run).
-* [ ] `capturecheck --ac`, CH1 on the compensation output at 1 V/div: DC mean +1.0 V ± 0.1 V,
+* [x] `capturecheck --ac`, CH1 on the compensation output at 1 V/div: DC mean +1.0 V ± 0.1 V,
       AC mean within ±1 code of 0, plateau amplitude AC against DC within 2 %. G-07 is split:
       the AC half goes to `known-gaps-closed.md` with the numbers, and G-07 keeps the
       bandwidth. (If it fails: the AC half stays open with the numbers, and a backlog row.)
-* [ ] `capturecheck --first`: the frame 1 against frame 2 error of each of 5 cycles is in the
+* [x] `capturecheck --first`: the frame 1 against frame 2 error of each of 5 cycles is in the
       measurements shard. If the worst is above 2 %: the worker drops the first frame after
       each open, a fake-device test shows it (open and reconnect), and G-18 is closed.
       Otherwise G-18 is closed as "not seen in 5 cycles" with the numbers.
-* [ ] `guilive` 12 of 12 PASS, then `guilive --replug` PASS (13a, 13b, 13c) in two runs in a
+* [x] `guilive` 12 of 12 PASS, then `guilive --replug` PASS (13a, 13b, 13c) in two runs in a
       row. Each failed run is recorded with its `--events` output.
-* [ ] `capturecheck --signal` with no other option PASS; `CENTER` and `CODES_PER_DIV` come from
+* [x] `capturecheck --signal` with no other option PASS; `CENTER` and `CODES_PER_DIV` come from
       `decode` (grep finds no 128 or 25 in `check_signal()`). `testing.md` §30 and §40 have the
       `genpanel` line, `python -I -B`, `accuracy --count`, `guilive --out`, `capturecheck --ac`
       and `--first`, and `gencheck --raw`.
-* [ ] Verification passes: pytest count and time, I-03, I-01.
+* [x] Verification passes: pytest count and time, I-03, I-01.
 
 ## New corrections
 
 ## Run log
 
+### 2026-12-03 — run 1 (steps 1–8)
+
+* Start: product `ade94f2`. Gate: 140, 145, 170 `COMPLETE`. Baseline 437 passed in 13.94 s.
+  `volts-cal.json`: 48 factors and a generator trim (`offset_gain` 1.069541, `offset_zero`
+  0.011306, `amplitude_gain` 0.975354, `frequency_gain` 1.000243582).
+* Step 3: the three instruments edited; `ast` parse OK; no `dll_cal` or `cal)`.
+  `gencheck` limits became module constants; `open_scope(raw)`; `describe()` prints
+  `dds_scale`, the trim and the factor count.
+* Bench part 1 (user: CH1 on the Gen Out node, GUI closed, FNIRSI port free; FNIRSI
+  "probably scope mode", not confirmed). `info`, `sweep --raw`, `sweep` ×2, new limits,
+  `sweep`, `live`, `keep`, `genpanel` ×2, new limits, `genpanel`: numbers in the measurements
+  shard. 25 MHz fails in every run (0.031–0.034 V on the node, frequency right): the user
+  chose to keep it in G-07. No case at ±2 V offset showed a meter load.
+* Bench part 2 (CH1 moved; the first try read a flat 0 V, the user fixed the probe).
+  `--signal` failed on frame 1 (2.400 V, G-18); `--ac` PASS; `--first` worst 16 %.
+* Step 6 (before `guilive`, so the bench ran on the final product): the worker drops the
+  first frame after each open; `test_first_frame_after_each_open_is_dropped` fails without
+  the fix. `test_measurement_table` now accepts "2.501 kHz": the simulated device re-seeds at
+  open, so the shown (second) frame has other noise; frame counts did not change.
+  `capturecheck --signal` discards one frame (as `voltcheck`), then PASS.
+* `guilive` 12 of 12. `--replug`: run 1 PASS (the first pull was the wrong cable; the run
+  waited); run 2 FAIL (a USB drop at 6.5 s before the ACTION line, probably the cable
+  handling; steps 7–12 FAIL; 13a then passed on the left-over message: backlog 390); runs 3
+  and 4 PASS.
+* Verification: 438 passed in 10.85 s; 438 with `usb.core.find` finding no device (I-03);
+  I-01 grep no match; `git -C .llm status`: no `__pycache__`, no instrument output.
+* Records: G-07 split (AC half closed), G-18 and G-22 closed, backlog 390 and 400, testing
+  §20, §30, §40, measurements, todo (bench: CH1 on the compensation output), readme.
+
 ## Mandatory actions for the next run
 
-* Do steps 1–8 in order. At steps 4 and 5, ask the user and wait for the answer before any
-  USB call. The user does all cabling and pulls the USB cable. Do not assume a cabling: stage
-  145 can leave CH1 on Gen Out or on the compensation output (ASSUMPTION: not known when this
-  plan was written).
-* One program at a time on the scope: the hantek6254 GUI stays closed for every run. Do not
-  open the FNIRSI port. Never write the Hantek EEPROM (`gencheck info` only reads).
-* Run each instrument from the workspace root with
-  `uv run --project hantek6254 python -I -B .llm\instruments\<name>\<name>.py`, so that no
-  `__pycache__` appears. If one appears in `.llm`, delete it and find the cause.
-* The generator output stays on after a script closes the scope. If a generator run stops with
-  an error, switch the output off before you continue: a scratchpad snippet (C-01) that opens
-  `scope_factory()()` and calls `set_generator(GeneratorSettings())`.
-* Stage 140 may have changed the `gencheck` and `genpanel` limits (provisional). Start from the
-  values in the files and in its Run log; this stage sets the final values.
-* Line numbers in this plan are of 2026-11-29. Stage 140 changes the limit lines; stages 160
-  and 170 change `worker.py` (`opened` carries the calibration status after 170). Find the
-  code by name.
-* The worker fix must not capture in `open_device()`: a Normal trigger with no edge, or a slow
-  timebase, raises `CaptureError` there, and the open fails and retries.
-* At the close, delete only the scratch output of this stage (`scratch/genpanel/`,
-  `scratch/guilive/`). Do not touch `.llm/instruments/crosscheck/data/`.
-* Tell the user the cabling at the end (CH1 on the compensation output) and write it in
-  `todo.md`.
+* None.
 
 ## Optional fixes
 
@@ -204,5 +212,8 @@ File count: 4 counted, 6 with the product fix.
 
 * What is the AC low-frequency corner? `--ac` gives only the tilt at 1 kHz. A corner sweep
   needs the generator on CH1 in AC (backlog).
+  Result: backlog 400. The 1 kHz tilt is 0.11 %.
 * Does the first `--replug` failure of stage 080 ("No frame in 2.0 s", no "No device") come
   back? Write the result here.
+  Result: no. Runs 1, 3, 4 PASS. Run 2 failed in another way: the USB link dropped
+  before the ACTION line (probably the cable handling).
