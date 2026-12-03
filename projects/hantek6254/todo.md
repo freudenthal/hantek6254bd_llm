@@ -2,26 +2,24 @@
 
 **Role:** where the work is now. Read first. Write last.
 **Cap:** 6 KB. Move history to the stage run logs.
-**Updated:** 2026-11-29
+**Updated:** 2026-12-03
 
 ## Current state
 
 * **Active stage:** none.
-* **Last action:** 2026-11-29: stage 138 complete. The `export` inputs and raw passes are
-  under git in `.llm/instruments/crosscheck/data/` (`gaincheck --keep` adds a run);
-  `measurements.md` sharded; done-stage scratch deleted.
-  Before: stage 135 complete. Per-unit volts factor for each
-  channel and range (`volts-cal.json`, decision §160): 0.01–10 V/div within ±0.5 % of the
-  FNIRSI meter. G-13 closed; new G-14 (Hantek CH3 low-range path intermittent) and G-15
-  (2, 5 mV/div about ±2 %). Hantek CH1 is on the compensation output now.
-  Before: stage 130 (FNIRSI cross check), 125 (generator panel).
-* **Next action:** Stage 140 (generator trim, bench). Then 145, 150, 160, 170, 180, 190,
-  200, 210 (written 2026-11-29 after a code and records review). The user starts each stage.
-  Stage 138 is COMPLETE: the `export` inputs and raw passes are under git in
-  `.llm/instruments/crosscheck/data/`; `measurements.md` is an index of two shards.
-* **Verification:** 2026-11-29 (stage 138), `uv run pytest -q` in `hantek6254\`: 322 passed
-  in 8.70 s.
-  Hardware: `gaincheck` 0.01–10 V/div PASS, `guilive` 12 of 12 PASS (stage 135);
+* **Last action:** 2026-12-03: stage 145 complete. CH3 ÷10 fault not reproduced after a
+  probe reseat (G-14 open, likely the probe ×1/×10 switch); CH3 gain is 1.4 % above the
+  others (corrected). 2, 5 mV/div factors by a 10 mV/div transfer: 5 mV/div ±0.35 %,
+  2 mV/div ±2 % (G-15); new zero trim; `volts-cal.json` 48 factors. Probes swapped (CH1
+  probe on CH3) on the bench.
+  Before: 138 (bench data under git), 135 (volts correction), 130 (FNIRSI cross
+  check), 125 (generator panel).
+* **Next action:** Stage 140 (generator trim, bench; the user skipped it before 145).
+  Then 150, 160, 170, 180, 190, 200, 210 (written 2026-11-29). The user starts each stage.
+* **Verification:** 2026-12-03 (stage 145), `uv run pytest -q` in `hantek6254\`: 322 passed
+  in 8.82 s.
+  Hardware: `gaincheck --small` 5, 10 mV/div PASS (stage 145); `gaincheck` 0.01–10 V/div
+  PASS, `guilive` 12 of 12 PASS (stage 135);
   `crosscheck` all subcommands PASS (stage 130); `genpanel` 8 of 8 PASS; `gencheck` all PASS; `guilive` 12 of 12 PASS (stage 115, Run 28.3 frames/s). `accuracy` (stage 107): `--signal
   1,2` all PASS; `--signal 3,4` all PASS except 3 marginal trigger cases (G-11).
 * **Blocked on:** nothing.
@@ -52,7 +50,7 @@
 | stage-135-volts-correction | Volts correction per channel and range | COMPLETE | 2026-11-29 |
 | stage-138-bench-data-out-of-scratch | Bench data out of scratch | COMPLETE | 2026-11-29 |
 | stage-140-generator-trim | Generator trim | NOT STARTED | 2026-11-29 |
-| stage-145-ch3-probe-swap-small-ranges | CH3 probe swap and the smallest ranges | NOT STARTED | 2026-11-29 |
+| stage-145-ch3-probe-swap-small-ranges | CH3 probe swap and the smallest ranges | COMPLETE | 2026-12-03 |
 | stage-150-calibration-files-device-hardening | Calibration file safety and device hardening | NOT STARTED | 2026-11-29 |
 | stage-160-calibration-file-error-no-retry | A damaged calibration file stops the retry loop | NOT STARTED | 2026-11-29 |
 | stage-170-gui-error-reporting-status | GUI error reporting and calibration status | NOT STARTED | 2026-11-29 |

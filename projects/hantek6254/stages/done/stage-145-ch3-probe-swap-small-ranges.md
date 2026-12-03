@@ -1,7 +1,7 @@
 # Stage 145 — CH3 probe swap and the smallest ranges
 
-**Status:** NOT STARTED
-**Updated:** 2026-11-29
+**Status:** COMPLETE
+**Updated:** 2026-12-03
 **Cap:** 16 KB of plan text. 3 run log entries.
 
 ## Required reading
@@ -99,28 +99,28 @@ Close or narrow G-14 and G-15 on the bench, then write `volts-cal.json` again.
 
 ## Acceptance criteria
 
-* [ ] Fresh `--zero-cal` after 15 min or more with all inputs open; `accuracy zero --open
+* [x] Fresh `--zero-cal` after 15 min or more with all inputs open; `accuracy zero --open
       --trim` gives the open-input codes at 2–10 mV/div (limit 2.5 codes); a dated row in
       `measurements/stages-110-on.md`.
-* [ ] G-14: 2 or more swapped `gaincheck` runs; CH3/CH1 ratios per range ≤ 1 V/div recorded.
+* [x] G-14: 2 or more swapped `gaincheck` runs; CH3/CH1 ratios per range ≤ 1 V/div recorded.
       G-14 says "follows the probe", "stays on CH3", or "not reproduced in N runs, M min"
       (then it stays open). No swapped run is in `data/` (`git -C .llm ls-files
       instruments/crosscheck/data`).
-* [ ] Offset: the CH2 offset with the BNC shorted, with the probe tip on its ground, and the
+* [x] Offset: the CH2 offset with the BNC shorted, with the probe tip on its ground, and the
       node `zero_v` at 2 mV–0.1 V/div are in `measurements`. G-15 names the cause, or the
       causes that stay, with these numbers.
-* [ ] `gaincheck --small`, `--coarse`, `--keep` (small runs), and `export --exclude` work as
+* [x] `gaincheck --small`, `--coarse`, `--keep` (small runs), and `export --exclude` work as
       in **Deliverables**; the step 2 offline `export` check passes.
-* [ ] G-15: 3 kept small runs. Per channel, each raw factor is within ±1 % (5 mV/div) and
+* [x] G-15: 3 kept small runs. Per channel, each raw factor is within ±1 % (5 mV/div) and
       ±2 % (2 mV/div) of the 3-run mean, or the measured spread is in G-15.
-* [ ] Hypothesis: with `--coarse 12` and `11`, the 2 mV/div codes per volt divided by the
+* [x] Hypothesis: with `--coarse 12` and `11`, the 2 mV/div codes per volt divided by the
       10 mV/div codes per volt, against the nominal ratio of each code. G-15 says if code 13
       causes the 2 mV/div error (confirmed or not).
-* [ ] Re-export: `reference` names the input set; CH3 has 2, 5 mV/div factors only if G-14 is
+* [x] Re-export: `reference` names the input set; CH3 has 2, 5 mV/div factors only if G-14 is
       closed; `generator` is the same as before. The check run with the new file: 2 and
       5 mV/div within ±1.5 % of the meter, or the error is in G-15. `restore` PASS after
       each run.
-* [ ] `uv run pytest -q` gives the baseline count, with count and time. After the last run,
+* [x] `uv run pytest -q` gives the baseline count, with count and time. After the last run,
       `git -C .llm status --porcelain` shows no `__pycache__`, no untracked output, and no
       change to `data/fnirsi-before.json`.
 
@@ -128,20 +128,53 @@ Close or narrow G-14 and G-15 on the bench, then write `volts-cal.json` again.
 
 ## Run log
 
+### Run 2026-12-02 (claude-opus-5-5)
+
+* **Pre-check (user request, before step 1):** the user reseated the CH3 probe. Stage 130
+  cabling, CH1 back on the node. 2 plain `gaincheck` runs (A, B, not kept) and `match`.
+  CH3 raw factor / mean(CH1, CH2, CH4): A 0.986–0.991, B 0.985–0.987 at 5 mV–1 V/div;
+  0.982–0.988 at 2–5 V/div (stage 135 runs 1–3 at ≤ 1 V/div: 1.6–16, the ÷10 fault). No
+  fault in 2 runs, 8 min, 24 range changes. CH3 corrected (file factors of stage 130 `dc`
+  only): A −0.14 to −0.61 %, B +0.06 to −0.59 % at 10 mV–1 V/div (CH1, CH2, CH4 ≤ 0.23 %).
+  `match` (stage 130 `dc` gains): sine 1 kHz CH3 1.9620 V against 1.9748–1.9823 V (−0.7 to
+  −1.0 %). CH3 reads 0.5–1 % low with its old factors. Other FAILs: A 2 V/div +1.0 % all
+  channels, set 1 2 V/div CH1 −1.22 %; 2 mV/div −2.3 % (G-15).
+* **Deviations from the initial plan:**
+  1. Step 1: stage 140 is NOT STARTED. The user said to skip that gate (stage 145 does not
+     use the generator trim; `volts-cal.json` has no `generator` key to keep).
+  2. The pre-check above ran before the zero trim of step 3 (user request).
+* **Did:** step 1 (baseline 322 passed in 11.83 s). Step 2: `gain.py` `--small`,
+  `--coarse C`, `keep_run(name=)`, `export` small runs and `--exclude`, `run_names()`.
+  Offline check (temporary `LOCALAPPDATA` and copy of `data/`): 13 of 13 PASS; with no
+  small run the same 46 factors and device; the real `%LOCALAPPDATA%\hantek6254\*.json`
+  did not change.
+* **Steps 3–9:** zero trim (144 points, largest 0.35 code); `accuracy zero --open
+  --trim`: 1 point over the limit (CH4 2 mV/div 500 MSa/s −2.52 code, G-08). Offset: CH2
+  shorted < 0.06 mV, probe tip on its ground < 0.08 mV, node −5.0 to −6.8 mV: the cause is
+  in the bench ground wiring. Step 5 run C: CH3 normal. Step 6 swap, runs S1, S2: CH3 stays
+  1.4 % above CH2, CH4; CH1 with the CH3 probe normal; no ÷10. Step 7: 3 `--small --keep`
+  runs (`gaincheck-small-run1..3`), transfer factors within ±0.58 % (2 mV/div) and ±0.28 %
+  (5 mV/div); `--coarse 12`, `11`: ratios 1.575 and 1.98 (table 1.5625, 2.0): code 13 is
+  nominal. Step 8: `export` 48 factors; check run 5 mV/div +0.10 to +0.33 %, 2 mV/div
+  transfer CH1, CH2 −1.8 to −2.1 % from the file (G-15). Each run ended with `restore` PASS.
+  Final `uv run pytest -q`: 322 passed in 8.82 s. Measurements: 7 rows.
+* **More deviations:**
+  3. One step 5 run had all four probes on ×10 (all raw factors 9.9–18). The user set ×1;
+     the run was repeated. Not used.
+  4. `--small` got a 3 s settle and 5 skipped meter readings (the meter lags at mV levels:
+     0.75 mV up / down difference with 0.3 s) and a transfer reference: each 2, 5 mV/div
+     level is also captured at 10 mV/div (`raw_factor_ref`). `export` uses the transfer
+     factor: the meter error of ±0.3 mV is 4–6 codes at 2 mV/div.
+  5. The user chose to keep the probes swapped for steps 7–8 (CH3 on the good CH1 probe)
+     and to keep CH3 in the small runs and the export, with G-14 open as "not reproduced".
+     The kept small runs are with probes swapped; no plain swap run is in `data/`.
+  6. G-14 and G-15 stay open with planned stage "none" (G-14: not reproduced, likely the
+     probe switch; G-15: 2 mV/div ±2 %, node offset in the bench wiring).
+* **Left:** none.
+
 ## Mandatory actions for the next run
 
-* Do steps 1–9. The user does all cabling. Ask the user before each cabling change (steps 3,
-  4a, 4b, 5, 6, 7). Ask the user before the first FNIRSI USB call (step 5): no FNIRSI GUI,
-  `openscope` command, or FNIRSI agent on the serial port. The FNIRSI and Hantek rules of
-  `handoff.md` §6 apply. Never write the Hantek EEPROM.
-* Read the inputs from `.llm/instruments/crosscheck/data/` (stage 138). A run becomes an input
-  only by `--keep`. Never keep a swapped run, a `--coarse` run, or a check run.
-* Run the instruments with `python -I -B`. `accuracy.py` needs no FNIRSI.
-* After the swap (step 6), the probe of CH1 is on CH3. Write in each row which probe is on
-  which input.
-* At 2 mV/div the old levels put the negative half off the screen (offset −5.5 mV). Use
-  `--small`, not the plain run, for the G-15 factors.
-* The new zero trim replaces the old one. Keep the scratch copy until the stage is COMPLETE.
+* None. The stage is COMPLETE. Do not delete a file in `instruments/crosscheck/data/`.
 
 ## Optional fixes
 
