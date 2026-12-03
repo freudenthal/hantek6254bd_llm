@@ -7,7 +7,10 @@
 ## Current state
 
 * **Active stage:** none.
-* **Last action:** 2026-12-03: stage 160 complete. A damaged calibration file gives
+* **Last action:** 2026-12-03: stage 170 complete. One error box at a time (Stop
+  first), both entries log and set the hook, device events logged with repeats
+  collapsed, elided message label, `Cal: zero gain volts` in the status bar.
+  Before: 2026-12-03: stage 160 complete. A damaged calibration file gives
   `CalibrationFileError` at open; the GUI reports it once with the path and does not
   retry; the CLI calibration commands return 1; G-17 closed.
   Before: 2026-12-03: stage 150 complete. One atomic save and one load policy
@@ -22,10 +25,10 @@
   probe on CH3) on the bench.
   Before: 138 (bench data under git), 135 (volts correction), 130 (FNIRSI cross
   check), 125 (generator panel).
-* **Next action:** Stage 170, then 180, 190, 200, 210 (written 2026-11-29). The user
-  starts each stage.
-* **Verification:** 2026-12-03 (stage 160), `uv run pytest -q` in `hantek6254\`: 398 passed
-  in 15.88 s.
+* **Next action:** Stage 180, then 190, 200, 210 (written 2026-11-29). The user starts
+  each stage.
+* **Verification:** 2026-12-03 (stage 170), `uv run pytest -q` in `hantek6254\`: 408 passed
+  in 10.14 s. `guishot` PASS.
   Hardware: `gentrim` 6 of 6 PASS, `genpanel` 7 of 8 (stage 140); `gaincheck --small`
   5, 10 mV/div PASS (stage 145); `gaincheck` 0.01–10 V/div
   PASS, `guilive` 12 of 12 PASS (stage 135);
@@ -62,7 +65,7 @@
 | stage-145-ch3-probe-swap-small-ranges | CH3 probe swap and the smallest ranges | COMPLETE | 2026-12-03 |
 | stage-150-calibration-files-device-hardening | Calibration file safety and device hardening | COMPLETE | 2026-12-03 |
 | stage-160-calibration-file-error-no-retry | A damaged calibration file stops the retry loop | COMPLETE | 2026-12-03 |
-| stage-170-gui-error-reporting-status | GUI error reporting and calibration status | NOT STARTED | 2026-11-29 |
+| stage-170-gui-error-reporting-status | GUI error reporting and calibration status | COMPLETE | 2026-12-03 |
 | stage-180-window-state-persistence | Save and restore the window state | NOT STARTED | 2026-11-29 |
 | stage-190-split-scope-module | Split scope.py by concern | NOT STARTED | 2026-11-29 |
 | stage-200-generator-instruments-ac-first-frame | Generator instruments on the application scope, AC coupling, first frame | NOT STARTED | 2026-11-29 |

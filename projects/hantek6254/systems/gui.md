@@ -1,6 +1,6 @@
 # hantek6254 — system: GUI
 
-**Updated:** 2026-12-03 (stage 160)
+**Updated:** 2026-12-03 (stage 170)
 **Cap:** 40 KB.
 
 ## Files
@@ -50,7 +50,9 @@ missing or lost scope and connect again.
   `request_generator(GeneratorSettings)` → `set_generator` (stage 125). Shut-down:
   `QMetaObject.invokeMethod(worker, "shutdown", BlockingQueuedConnection)`, then
   `thread.quit()` and `thread.wait(3000)`. `closeEvent` calls `shutdown()`.
-* Worker → GUI: `opened(rate)`, `closed(message)`, `configured(rate)`,
+* Worker → GUI: `opened(rate, cal)` (stage 170: `cal` is a `CalStatus` that
+  `cal_status(device)` reads with `getattr` after the open), `closed(message)`,
+  `configured(rate)`,
   `frame_ready(Frame, Waveform, probes)`, `state_changed(str)`, `failed(str)`.
 * The worker makes its timers in the first `open_device()`, so they belong to the worker
   thread. Poll timer: 5 ms, `PreciseTimer`. Retry timer: single shot, `retry_ms` (2000).
@@ -143,7 +145,16 @@ missing or lost scope and connect again.
 * Buttons: no device → all off. Stopped: Run and Single on. Running or Single: Stop on.
 * Status bar: state ("Opening device", "Stopped", "Running", "Single", "No device",
   "Replay: ..."), sample rate, "Triggered" / "Not triggered", frame count, frames per second,
-  message.
+  calibration, message. Stage 170: the calibration label is `Cal: zero gain volts`, a word
+  is `-` when that file is not in use (the simulated device: `Cal: - - -`); its tooltip
+  gives the device id, each file "in use (N entries)", "no file" or "not used (another
+  scope or empty)" with the path, and the generator trim. The message is an
+  `ElidedLabel`: `text()` and the tooltip hold the full text, the paint is elided, and it
+  cannot widen the window. `closed` clears the frames per second, trigger and calibration
+  labels. `opened` (INFO), `closed` and `failed` (WARNING) go to the `hantek6254` log; a
+  repeated line only counts ("The last message repeated N times."). Both entries
+  (`main()`, `gui_main()`) write the log and set `launcher.install_hook()`; one error box
+  at a time, only on the GUI thread, after `launcher.on_error` (Stop).
 * `main(argv)`: the real `Scope` (title "Hantek 6254BD — USB"), or `--simulated`; optional
   record path. Window 1400 × 760, `WA_DeleteOnClose`. Side panel 380 px.
 * Stage 110: `main()` sets the application icon (`launcher.app_icon()`, a yellow square wave

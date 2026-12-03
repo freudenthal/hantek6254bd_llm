@@ -1,7 +1,7 @@
 # Stage 170 — GUI error reporting and calibration status
 
-**Status:** NOT STARTED
-**Updated:** 2026-11-29
+**Status:** COMPLETE
+**Updated:** 2026-12-03
 **Cap:** 16 KB of plan text. 3 run log entries.
 
 ## Required reading
@@ -131,53 +131,62 @@ message label cannot widen the window. The status bar shows `Cal: zero gain volt
 
 ## Acceptance criteria
 
-* [ ] With the hook installed, a window whose `_on_frame` raises gives exactly one box
+* [x] With the hook installed, a window whose `_on_frame` raises gives exactly one box
       (`QMessageBox.exec` monkeypatched; the fake `exec` processes events for 0.3 s). The
       later errors are only in the log, the state is Stopped, and the test process survives.
       `report_error()` on a non-GUI thread logs and shows no box (tests).
-* [ ] `main()` calls `setup_log()` and sets the same hook as `gui_main()`: after
+* [x] `main()` calls `setup_log()` and sets the same hook as `gui_main()`: after
       `main(["--simulated"])` with a FakeWindow and `LOCALAPPDATA` at `tmp_path`,
       `sys.excepthook` is the launcher hook and `launcher.log` has a handler on
       `tmp_path/hantek6254/hantek6254.log` (test).
-* [ ] `opened` (INFO), `closed` and `failed` (WARNING) go to the log. 10 identical `failed`
+* [x] `opened` (INFO), `closed` and `failed` (WARNING) go to the log. 10 identical `failed`
       messages and then an `opened` give at most 2 log lines for that message, one with the
       repeat count (caplog test).
-* [ ] `message_label.text()` and its tooltip hold the full text, and the label paints it
+* [x] `message_label.text()` and its tooltip hold the full text, and the label paints it
       elided. A 300-character message does not raise `window.minimumSizeHint().width()`
       (test).
-* [ ] After `closed`, `fps_label` and `trigger_label` are empty (extended
+* [x] After `closed`, `fps_label` and `trigger_label` are empty (extended
       `test_open_error_shows_and_disables_buttons`).
-* [ ] `opened` carries a calibration status read with `getattr` from `zero_trim`,
+* [x] `opened` carries a calibration status read with `getattr` from `zero_trim`,
       `gain_match` and `volts_cal`. `cal_label` shows `Cal: zero gain volts`, with `-` for
       each one not in use, and a tooltip with the paths. Tests: `SimulatedScope` gives
       `Cal: - - -`; a fake device with a volts-cal file of its id gives `volts`, with no
       file `-`. `interface.py` and `simulated.py` do not change.
-* [ ] `guishot` (offscreen, no scope) still PASS.
-* [ ] Verification passes: pytest count and time, I-03, I-01.
+* [x] `guishot` (offscreen, no scope) still PASS.
+* [x] Verification passes: pytest count and time, I-03, I-01.
 
 ## New corrections
 
+* None.
+
 ## Run log
+
+* **2026-12-03, run 1 (steps 1–8):** Gate: stage 160 COMPLETE. Baseline 398 passed in
+  9.31 s. `launcher.py`: `install_hook(path)` (stderr when there is one, log, box; the hook
+  has `launcher_log`), `report_error()` with a `_box_open` guard, the GUI thread check, and
+  `on_error` before the box (its exception is logged). `app.py`: `main()` calls
+  `setup_log()` and `install_hook()` just before the `QApplication` (the CLI commands come
+  first and do not set them), sets `on_error = window.request_stop.emit`, and resets it after
+  `exec()`; `gui_main()` uses `install_hook()`; the stage 160 file error handling stays.
+  `worker.py`: `CalStatus`, `cal_status()`, `opened(float, object)`. `window.py`:
+  `ElidedLabel`, `cal_label`, `cal_text()`, `cal_tooltip()`, `_log()` with the repeat count
+  (written at the next different line and in `closeEvent`), the three labels cleared in
+  `_on_closed()`. Tests: +5 `test_gui.py` (an `app_env` fixture for `app.main()`; the two
+  `FakeWindow` classes get `request_stop`), +5 `test_launcher.py`, 2 tests extended (AC5).
+  Final: 408 passed in 10.14 s; I-03 408 passed; I-01 no match; `guishot` PASS 28.5 frames/s,
+  `Cal: - - -` in the picture. `interface.py`, `simulated.py`, instruments: no change. The
+  `guilive --events` printer takes `*a`: no change needed.
+* **Deviations:**
+  1. AC2 is in `test_launcher.py` (`test_main_sets_up_the_log_and_the_hook`), not in the
+     changed `test_app_opens_record_argument`.
+  2. `main()` writes no "Start" line (`gui_main()` writes it; two lines for the shortcut
+     otherwise).
+  3. Records also: `testing.md` §20 rows, the measurements shard, `readme.md`.
+* **Left:** none.
 
 ## Mandatory actions for the next run
 
-* Do steps 1–8. Open no USB device. Do not run `guilive` or `genpanel`: they open the scope.
-  Do not edit an instrument.
-* Set the hook in a test before a slot can raise. With `sys.excepthook` at its default,
-  PyQt6 calls `qFatal` and the whole pytest process aborts. Use
-  `monkeypatch.setattr(sys, "excepthook", ...)`, so that pytest restores it.
-* Every test that calls `app.main()` must set `LOCALAPPDATA` to `tmp_path`
-  (`monkeypatch.setenv`), keep `sys.excepthook` with monkeypatch, and remove and close the
-  `launcher.log` handlers after (as the `local` fixture of `test_launcher.py`). If not,
-  `main()` writes to the user's real log, and Windows cannot delete the open log file.
-* Keep `message_label.text()` as the full text. Many tests and `guilive` read it.
-* `opened` changes from `(float)` to `(float, object)`. Change every emit and connect
-  (`grep -rn "opened" src tests`). `guilive --events` takes `*a`: no change there.
-* Stage 160 made a calibration file error emit `failed` once, with no retry. Keep that. Make
-  the status only after a successful open, in the worker thread (I-04). It reads attributes
-  only; it does no USB I/O.
-* ASSUMPTION: stage 140 names the trim `VoltsCal.generator` (its Deliverables). If the code
-  uses another name, use the real name.
+* None. The stage is COMPLETE. Open questions: the Retry button of stage 160 and print-only for the console entry: no user answer yet.
 
 ## Optional fixes
 
