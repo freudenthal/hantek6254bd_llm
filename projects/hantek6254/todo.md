@@ -7,18 +7,22 @@
 ## Current state
 
 * **Active stage:** none.
-* **Last action:** 2026-12-03: stage 145 complete. CH3 ÷10 fault not reproduced after a
+* **Last action:** 2026-12-03: stage 140 complete (criterion 7 not met: G-22, G-07).
+  Generator trim in `volts-cal.json` (§170): DC within 2 mV, amplitude −0.5 to +1.3 %,
+  frequency within 1 ppm; G-12 closed; new G-22 (GUI frame rate), G-23 (slow square).
+  Before: 2026-12-03: stage 145 complete. CH3 ÷10 fault not reproduced after a
   probe reseat (G-14 open, likely the probe ×1/×10 switch); CH3 gain is 1.4 % above the
   others (corrected). 2, 5 mV/div factors by a 10 mV/div transfer: 5 mV/div ±0.35 %,
   2 mV/div ±2 % (G-15); new zero trim; `volts-cal.json` 48 factors. Probes swapped (CH1
   probe on CH3) on the bench.
   Before: 138 (bench data under git), 135 (volts correction), 130 (FNIRSI cross
   check), 125 (generator panel).
-* **Next action:** Stage 140 (generator trim, bench; the user skipped it before 145).
-  Then 150, 160, 170, 180, 190, 200, 210 (written 2026-11-29). The user starts each stage.
-* **Verification:** 2026-12-03 (stage 145), `uv run pytest -q` in `hantek6254\`: 322 passed
-  in 8.82 s.
-  Hardware: `gaincheck --small` 5, 10 mV/div PASS (stage 145); `gaincheck` 0.01–10 V/div
+* **Next action:** Stage 150, then 160, 170, 180, 190, 200, 210 (written 2026-11-29). The
+  user starts each stage.
+* **Verification:** 2026-12-03 (stage 140), `uv run pytest -q` in `hantek6254\`: 338 passed
+  in 14.25 s.
+  Hardware: `gentrim` 6 of 6 PASS, `genpanel` 7 of 8 (stage 140); `gaincheck --small`
+  5, 10 mV/div PASS (stage 145); `gaincheck` 0.01–10 V/div
   PASS, `guilive` 12 of 12 PASS (stage 135);
   `crosscheck` all subcommands PASS (stage 130); `genpanel` 8 of 8 PASS; `gencheck` all PASS; `guilive` 12 of 12 PASS (stage 115, Run 28.3 frames/s). `accuracy` (stage 107): `--signal
   1,2` all PASS; `--signal 3,4` all PASS except 3 marginal trigger cases (G-11).
@@ -49,7 +53,7 @@
 | stage-130-fnirsi-cross-check | Cross check with the FNIRSI 2C53T (meter reference) | COMPLETE | 2026-11-29 |
 | stage-135-volts-correction | Volts correction per channel and range | COMPLETE | 2026-11-29 |
 | stage-138-bench-data-out-of-scratch | Bench data out of scratch | COMPLETE | 2026-11-29 |
-| stage-140-generator-trim | Generator trim | NOT STARTED | 2026-11-29 |
+| stage-140-generator-trim | Generator trim | COMPLETE | 2026-12-03 |
 | stage-145-ch3-probe-swap-small-ranges | CH3 probe swap and the smallest ranges | COMPLETE | 2026-12-03 |
 | stage-150-calibration-files-device-hardening | Calibration file safety and device hardening | NOT STARTED | 2026-11-29 |
 | stage-160-calibration-file-error-no-retry | A damaged calibration file stops the retry loop | NOT STARTED | 2026-11-29 |

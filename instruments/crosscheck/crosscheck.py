@@ -617,11 +617,12 @@ def cmd_load() -> int:
     return session(body)
 
 
-from gain import cmd_export, cmd_gaincheck  # noqa: E402 - stage 135
+from gain import cmd_export, cmd_gaincheck, cmd_gentrim  # noqa: E402 - stages 135, 140
 
 COMMANDS = {"info": cmd_info, "restore": cmd_restore, "dc": cmd_dc, "dcfit": cmd_dcfit,
             "amp": cmd_amp, "match": cmd_match, "rolloff": cmd_rolloff, "clock": cmd_clock,
-            "load": cmd_load, "export": cmd_export, "gaincheck": cmd_gaincheck}
+            "load": cmd_load, "export": cmd_export, "gaincheck": cmd_gaincheck,
+            "gentrim": cmd_gentrim}
 
 
 def main(argv) -> int:

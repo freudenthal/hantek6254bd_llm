@@ -70,7 +70,10 @@ Hantek and its generator (`dc-fit.csv`, `amp.csv`, `load.csv`):
   10–100 mV/div, +3.4 to +3.9 % at 0.2–1 V/div, +1.5 to +1.9 % at 2 V/div. CH3 is 1.4 to
   1.8 % lower than the others. (The Hantek reads that much low.)
 * Generator DC: output = 1.0695 × set + 11.3 mV, linear within 3 mV from −1.8 to +2.6 V.
-  Amplitude: 2.7 to 3.7 % low (meter, 0.05 Hz square).
+  Amplitude: 2.7 to 3.7 % low (meter, 0.05 Hz square), 1.3 to 2.4 % low at 100 Hz.
+  Stage 140: `volts-cal.json` has a generator trim (decision §170); with it, `gentrim`
+  read DC within 2 mV, amplitude −0.5 to +1.3 %, frequency within 1 ppm. The stage 130
+  subcommands open a bare `Scope` (no trim); `gaincheck` clears the trim.
 
 Hantek volts correction (stage 135, `gain.py`): `export` writes the factors (true volts /
 nominal) to `%LOCALAPPDATA%\hantek6254\volts-cal.json`, which the hantek6254 GUI loads.
@@ -112,9 +115,11 @@ run becomes an input only by `gaincheck --keep` or by a copy that a stage plan n
 | `match` | 30 s | Channel against channel: sine 1 kHz 1 V and DC −1, 0, +1 V. |
 | `rolloff` | 1 min | Sine 1 V, 1 kHz to 25 MHz, Hantek CH1 and FNIRSI CH1, in dB. |
 | `clock` | 1 min | Sine 1 and 10 kHz: frequency by each clock, ratio in ppm. |
-| `export [--exclude N]` | 2 s | No USB. `volts-cal.json` from `data\dc-fit.csv` and `data\gaincheck-run*.csv` (mean; a channel path that failed in a run is not used); 2, 5 mV/div from `data\gaincheck-small-run*.csv` when one exists (`--exclude N`: none for channel N). The old file goes to `volts-cal.json.bak`. |
+| `export [--exclude N]` | 2 s | No USB. `volts-cal.json` from `data\dc-fit.csv` and `data\gaincheck-run*.csv` (mean; a channel path that failed in a run is not used), and the generator trim from
+`dc-fit.csv`, `amp.csv`, `clock.csv`; 2, 5 mV/div from `data\gaincheck-small-run*.csv` when one exists (`--exclude N`: none for channel N). The old file goes to `volts-cal.json.bak`. |
 | `gaincheck --small [--coarse C] [--keep]` | 4 min | Stage 145: 2, 5, 10 mV/div; levels centred on the screen centre, 7 up then 7 down, 3 s settle. At 2 and 5 mV/div each level is also captured at 10 mV/div: `raw_factor_ref` (transfer), which `export` uses. `--keep`: `data\gaincheck-small-run<N>.csv`. `--coarse C`: coarse code C at 2 mV/div for the session; no `--keep`. |
 | `gaincheck [--exclude N] [--keep]` | 4 min | Meter mode. 12 Hantek ranges, 7 levels each; volts of the product `decode()` with the file against the meter. Writes `gaincheck.csv` and `gaincheck-points.csv` to scratch. `--keep` copies a complete run to `data\gaincheck-run<N>.csv` and `data\raw\gaincheck-points-run<N>.csv` (N = next number), so that `export` uses it. |
+| `gentrim [--meter-square]` | 7 min | Stage 140. With the trim of `volts-cal.json`: meter DC at 9 levels (−1.8 to +2.6 V, ±(0.5 % + 2 mV)), square 0.05 Hz 0.5–1.5 V (plateau medians, ±1 %; CH1 captured every 0.5 s); FNIRSI in scope mode: CH1 square 100 Hz 0.5–3.5 V (plateau means, ±1.5 %), offset ±3.0 V from the 0 V level, frequency 1, 10 kHz (±20 ppm). `--meter-square`: that part only. Writes `gentrim.csv`, `gentrim-meter.csv`. |
 | `restore` | 15 s | FNIRSI settings back to `data\fnirsi-before.json`, Hantek generator off. |
 
 `amp`, `match`, `rolloff`, `clock`, `load`, and `export` need `data\dc-fit.csv`.

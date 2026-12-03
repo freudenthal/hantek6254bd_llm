@@ -276,3 +276,23 @@
   range values).
 * **Affects:** `device/calibration.py`, `device/scope.py`, `acquisition/decode.py`,
   `analysis/records.py`, `gui/app.py`, `.llm/instruments/crosscheck/gain.py`, G-13, G-15.
+
+## 170. Generator trim: per-unit values in the volts correction file, applied in the device layer
+
+* **Date:** 2026-12-03
+* **Decision:** `volts-cal.json` has an optional key `generator` (`GeneratorTrim`: offset
+  gain, offset zero in V, amplitude gain, frequency gain; each true / set; version stays 1).
+  `Scope.set_generator()` sends the parameters for (offset − zero) / offset gain, amplitude /
+  amplitude gain, frequency / frequency gain; `Scope.generator` and the GUI keep the set
+  values. With a trim the amplitude word is clamped at 2048, not the millivolts at 3500. No
+  trim: the bytes of the DLL. `crosscheck export` writes the trim: offset from the stage 130
+  sweep fit, frequency from `clock.csv`, amplitude gain = the mean of the meter (0.05 Hz) and
+  the Hantek (100 Hz) means of `amp.csv`.
+* **Why:** The output was 3–7 % from the set value (G-12) on this unit. The amplitude at
+  0.05 Hz is about 1.5 % below that at 100 Hz; the mean keeps both within about ±1.3 %
+  (`gentrim`). The trim belongs to one unit, like the volts factors, so it is in the same file.
+* **Rejected options:** An EEPROM write (`dsoSetDDSCali`): never. A trim in the GUI (the
+  device layer serves all callers). The meter value alone for the amplitude (100 Hz read up to
+  +2.2 %). A second file (one per-unit file is enough).
+* **Affects:** `device/calibration.py`, `device/scope.py`, `device/generator.py`,
+  `.llm/instruments/crosscheck/gain.py`, G-12.

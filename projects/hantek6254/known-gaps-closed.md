@@ -2,7 +2,7 @@
 
 **Role:** gaps that are closed. Append only.
 **Cap:** 40 KB.
-**Updated:** 2026-11-29
+**Updated:** 2026-12-03
 
 | ID | Gap | Closed on | Closed by | How |
 |---|---|---|---|---|
@@ -15,3 +15,4 @@
 | G-06 | Amplitude at 500 MSa/s and 1 GSa/s (−7.7 %, then −0.2 to +2.6 % with the table ratio) and core mismatch (1.8 codes). | 2026-11-28 | stage-106 | Gain match (`hantek6254 --gain-cal`, `decisions.md` §90): amplitude within 0.5 % of 25 MSa/s, core spread 0.1–0.5 code on CH1–CH4. The rest (CH4 0.59 code, input 2 at low rates) is in G-09. |
 | G-09 | 4 ADC inputs: a channel on input 2 read +0.6 to +0.8 % against input 1; odd/even 0.4–0.5 code at 250 MSa/s; CH4 core spread 0.59 at 500 MSa/s. | 2026-11-28 | stage-107 | Fine gain codes by channel and ADC input (`decisions.md` §100); ADC power-down in the route (one 2-input state); unused channel in lane 4. CH3, CH4 on inputs 1–4: −0.17 to +0.06 %, core spread ≤ 0.16 code; 500 MSa/s spread ≤ 0.21. CH1, CH2 not checked: G-10. |
 | G-10 | CH1 and CH2 not checked after the stage 107 changes (they used the CH3, CH4 codes). | 2026-11-28 | stage-107 | `--gain-cal` with probes on CH1, CH2, then `accuracy inputs interleave amplitude gain trigger --signal 1,2`: all PASS (inputs −0.02 to +0.04 %, spreads ≤ 0.28 code, trigger ≤ 1 sample). The CH3 trigger tail is in G-11. |
+| G-12 | Generator 3–7 % from the set value (DC and offset 1.0695 × set + 11.3 mV, amplitude 2.7–3.7 % low, frequency +244 ppm). | 2026-12-03 | stage-140 | Generator trim in `volts-cal.json` (decision §170). `gentrim` 6 of 6: meter DC −1.0 to +2.0 mV, slow square −0.29 to −0.51 %, Hantek square 100 Hz +0.97 to +1.30 %, offset ±3 V −0.64 / −0.74 %, frequency −0.4 / +0.6 ppm. The amplitude at 0.05 Hz is about 1.5 % below 100 Hz: the trim takes the mean. |

@@ -1,7 +1,7 @@
 # Stage 140 — Generator trim
 
-**Status:** NOT STARTED
-**Updated:** 2026-11-29
+**Status:** COMPLETE (1 criterion not met: see the run log)
+**Updated:** 2026-12-03
 **Cap:** 16 KB of plan text. 3 run log entries.
 
 ## Required reading
@@ -86,38 +86,64 @@ and amplitude within ±1 % against the meter, frequency within ±20 ppm of the H
 
 ## Acceptance criteria
 
-* [ ] `GeneratorTrim` saves, loads, and checks its limits; a file without `generator` loads
+* [x] `GeneratorTrim` saves, loads, and checks its limits; a file without `generator` loads
       with no trim (tests).
-* [ ] `set_generator()` with a trim sends the trimmed offset, DC, amplitude, and frequency
+* [x] `set_generator()` with a trim sends the trimmed offset, DC, amplitude, and frequency
       words; `Scope.generator` keeps the set values; with no trim the bytes are the same as
       before (tests).
-* [ ] With a trim, a set amplitude of 3.5 V gives a word ≤ 2048 and no error (test).
-* [ ] Verification passes: pytest count and time, I-03, I-01.
-* [ ] `gentrim`, meter: DC from −1.8 to +2.6 V within ±(0.5 % + 2 mV); square amplitude
+* [x] With a trim, a set amplitude of 3.5 V gives a word ≤ 2048 and no error (test).
+* [x] Verification passes: pytest count and time, I-03, I-01.
+* [x] `gentrim`, meter: DC from −1.8 to +2.6 V within ±(0.5 % + 2 mV); square amplitude
       0.5–1.5 V within ±1 %.
-* [ ] `gentrim`, Hantek CH1 (volts correction, FNIRSI in scope mode): amplitude 0.5–3.5 V
+* [x] `gentrim`, Hantek CH1 (volts correction, FNIRSI in scope mode): amplitude 0.5–3.5 V
       within ±1.5 % and not clipped at 3.5 V; offset ±3.0 V within ±1.5 %; frequency 1 and
       10 kHz within ±20 ppm of the Hantek clock.
-* [ ] `genpanel` and `gencheck sweep` all PASS (limit changes recorded).
-* [ ] Records updated; G-12 closed, or what stays is written in it.
+* [ ] `genpanel` and `gencheck sweep` all PASS (limit changes recorded). NOT MET: see
+      the run log (not caused by this stage; G-22, G-07).
+* [x] Records updated; G-12 closed, or what stays is written in it.
 
 ## New corrections
 
 ## Run log
 
+### Run 2026-12-03 (claude-opus-5-5)
+
+* **Did:** steps 1–5. Baseline 322 passed in 8.82 s (stage 145 close). `GeneratorTrim`
+  (limits in `__post_init__`), `VoltsCal.generator`, optional `generator` key;
+  `cmd_parameters(settings, scale, trim)` and `amplitude_word(..., trimmed)` (word clamp
+  `AMPLITUDE_WORD_MAX` 2048 with a trim); `set_generator()` passes `volts_cal.generator`.
+  16 new tests: 338 passed in 8.04 s; 338 with `usb.core.find` finding no device (I-03);
+  I-01 grep no match. `gain.py`: `generator_trim()` in `export`, `gaincheck` clears the trim,
+  `gentrim`; `gain.py` 28 KB. Offline `export` (temporary `LOCALAPPDATA`): same 48 factors and
+  device; trim 1.069541, 0.011306 V, 0.96783, 1 + 243.58 ppm: 5 of 5 PASS; the real files did
+  not change.
+* **Deviations from the initial plan:**
+  1. Stage 145 ran first (the user skipped the 140 gate). The bench is the stage 145 cabling:
+     Hantek CH1–CH4 on the node, the probes of CH1 and CH3 swapped. Mandatory action "CH1 on
+     the compensation output" does not apply.
+* **Steps 6–7:** `export` (48 factors and the trim). `gentrim` run 1: 4 of 6 (meter square
+  0.5, 1.0 V no plateaus; Hantek square +1.33 to +2.21 %). Run 2 (amplitude gain = mean of
+  meter and Hantek, 0.975354): 5 of 6 (meter square 0.5, 1.0 V again a constant +A/2).
+  `--meter-square` with a CH1 capture every 0.5 s: all switch. Run 3: Hantek 1.5 V +1.55 %
+  (median = whole code). Run 4 (plateau means): 6 of 6 PASS. `genpanel` 7 of 8 (check 6: 6.5,
+  7.5 frames/s; 9.5 with the product of stage 135, so not this stage: G-22). `gencheck
+  sweep`: all PASS to 10 MHz; 25 MHz 0.031 V on the 6-input node (G-07; not a limit change).
+  No limit changed. Each run ended with `restore` PASS. Final `uv run pytest -q`: 338 passed
+  in 14.25 s. G-12 closed; G-22, G-23 new. Records: decision §170, 3 measurement rows.
+* **More deviations:**
+  2. Amplitude gain: the mean of the meter (0.05 Hz) and Hantek (100 Hz) means of `amp.csv`,
+     not the meter mean only. The meter value alone left 100 Hz at +1.3 to +2.2 %.
+  3. `gentrim`: plateau medians for the meter square (the `plateaus()` means take in edge
+     readings), plateau means for the Hantek square (a median is a whole code), a CH1 capture
+     every 0.5 s in the slow-square wait (as `amp`), `--meter-square`, `gentrim-meter.csv`.
+  4. `crosscheck.py`: `gentrim` in `COMMANDS` (one line; file not in the deliverables).
+  5. Acceptance criterion 7 is not met: `genpanel` check 6 frame rate (G-22) and `gencheck`
+     25 MHz on the node (G-07). Stage 200 runs both on `scope_factory()` and sets the limits.
+* **Left:** none.
+
 ## Mandatory actions for the next run
 
-* Do steps 1–7. Ask the user step 6 before any USB call to the FNIRSI unit. Hantek CH1 is
-  on the compensation output after stage 135: the user must move it back to Gen Out.
-* Stage 138 runs first. It moves the `export` inputs (`dc-fit.csv`, `amp.csv`, `clock.csv`,
-  `gaincheck-run*.csv`, `fnirsi-before.json`) to `.llm/instruments/crosscheck/data/`. Read
-  them from there (the `DATA` constant of `bench.py`), not from `.llm/scratch/crosscheck/`.
-  If stage 138 is not COMPLETE, stop and ask the user. At the close, do not delete an export
-  input.
-* Step 6: `gencheck` and `genpanel` open a bare `Scope` (C-03). They do not load
-  `volts-cal.json`, so they do not test the trim. Their runs here check only that nothing
-  else changed. Record a limit change as provisional. Stage 200 runs them on
-  `scope_factory()` and sets the final limits.
+* None. The stage is COMPLETE. Stage 200: `genpanel` check 6 (G-22) and `gencheck` 25 MHz with CH1 alone on Gen Out.
 
 ## Optional fixes
 
@@ -128,3 +154,4 @@ and amplitude within ±1 % against the meter, frequency within ±20 ppm of the H
 * Does the amplitude error depend on the frequency below 1 MHz (meter at 0.05 Hz,
   Hantek at 100 Hz; stage 130 saw −3.2 % and −1.8 %)? `gentrim` gives both; if they differ
   by more than 1 %, say so here.
+  **Answer (stage 140):** yes. Meter 0.05 Hz −2.7 to −3.7 %, Hantek 100 Hz −1.3 to −2.4 % (stage 130); with the trim −0.3 to −0.5 % and +1.0 to +1.3 %: about 1.5 %. The trim takes the mean.
