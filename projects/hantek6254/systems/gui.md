@@ -1,6 +1,6 @@
 # hantek6254 — system: GUI
 
-**Updated:** 2026-12-03 (stage 170)
+**Updated:** 2026-12-03 (stage 180)
 **Cap:** 40 KB.
 
 ## Files
@@ -125,7 +125,8 @@ missing or lost scope and connect again.
   2 × (3.5 − |offset|) first, then the offset range ±(3.5 − Vpp / 2) (±3.5 for DC), so the
   panel cannot make invalid settings; from DC with a large offset, the amplitude becomes
   smaller. `changed(GeneratorSettings)` only when the settings differ from the last sent.
-  Defaults: sine 1 kHz, 2 Vpp, 0 V, 50 %, off. The values are not saved between runs.
+  Defaults: sine 1 kHz, 2 Vpp, 0 V, 50 %, off. Stage 180: the window of the real scope
+  saves the values in `window-state.json` (output always off at start, §180).
 * Measurement table under the plot: rows CH1–CH4 (rows of off channels hidden), columns Vpp,
   Max, Min, Mean, RMS, Freq, Period, and "Clipped". `format_si()` with 4 digits. Resolution
   for the frequency: 2 codes. While Running: at most every 0.25 s; at once in Single, at Stop,
@@ -156,7 +157,11 @@ missing or lost scope and connect again.
   (`main()`, `gui_main()`) write the log and set `launcher.install_hook()`; one error box
   at a time, only on the GUI thread, after `launcher.on_error` (Stop).
 * `main(argv)`: the real `Scope` (title "Hantek 6254BD — USB"), or `--simulated`; optional
-  record path. Window 1400 × 760, `WA_DeleteOnClose`. Side panel 380 px.
+  record path. `WA_DeleteOnClose`. Side panel 380 px. Stage 180: the real scope gets
+  `state_path=default_state_path()` (`%LOCALAPPDATA%\hantek6254\window-state.json`):
+  the window restores the channels, probes, positions, timebase, depth, trigger,
+  generator values, cursor mode, folder and size, and saves them at close (§180). A bad
+  file gives the defaults and a WARNING. `--simulated`: no file, 1400 × 760.
 * Stage 110: `main()` sets the application icon (`launcher.app_icon()`, a yellow square wave
   on a dark screen, 16–256 px). `--install-shortcut` writes
   `%LOCALAPPDATA%\hantek6254\hantek6254.ico` and makes `Hantek 6254BD.lnk` on the desktop and

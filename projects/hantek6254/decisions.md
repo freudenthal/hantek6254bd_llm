@@ -296,3 +296,25 @@
   +2.2 %). A second file (one per-unit file is enough).
 * **Affects:** `device/calibration.py`, `device/scope.py`, `device/generator.py`,
   `.llm/instruments/crosscheck/gain.py`, G-12.
+
+## 180. Window state: one JSON file next to the calibration files, output off at start
+
+* **Date:** 2026-12-03
+* **Decision:** The window of the real scope saves its setup at close in
+  `%LOCALAPPDATA%\hantek6254\window-state.json` and loads it at start (`gui/state.py`,
+  `MainWindow(state_path=...)`). Keys: `version` (1), `enabled`, `ranges`, `coupling`,
+  `probes`, `offsets`, `position`, `timebase`, `depth`, `source`, `falling`, `level` (volts at
+  the probe tip), `auto`, `generator` (wave, frequency, amplitude, offset, duty; `enabled`
+  always false), `cursor_mode`, `folder`, `geometry` (base64 of `saveGeometry()`). The
+  generator output is off at each start: saved as false and forced to false at load (§140).
+  `load()` checks every value; one bad value or a damaged file gives all the defaults, a
+  WARNING in the log and the message in the status bar, never an exception. The save is
+  atomic. `--simulated`, the instruments and the tests make the window with no state path: no
+  file is read or written.
+* **Why:** Every start used the defaults: a user with ×10 probes read volts 10 times low until
+  they set the probe again. The file is per user and per PC, like the calibration files.
+* **Rejected options:** QSettings or the registry (a second place for user data, hard to
+  delete by hand). A state for `--simulated` (it would change the instrument and test
+  windows). Loading the good keys of a damaged file (a mix of saved and default values that
+  the user did not set). Saving the output state (§140: the output is off at start).
+* **Affects:** `gui/state.py`, `gui/window.py`, `gui/controls.py`, `gui/app.py`.

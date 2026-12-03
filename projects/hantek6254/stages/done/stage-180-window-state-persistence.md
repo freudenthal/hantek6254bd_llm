@@ -1,7 +1,7 @@
 # Stage 180 — Save and restore the window state
 
-**Status:** NOT STARTED
-**Updated:** 2026-11-29
+**Status:** COMPLETE
+**Updated:** 2026-12-03
 **Cap:** 16 KB of plan text. 3 run log entries.
 
 ## Required reading
@@ -112,57 +112,58 @@ frequency, amplitude, offset, duty; `enabled` always false), `cursor_mode`, `fol
 
 ## Acceptance criteria
 
-* [ ] A `WindowState` saved and loaded in `tmp_path` keeps every field (the keys in
+* [x] A `WindowState` saved and loaded in `tmp_path` keeps every field (the keys in
       Objective); the file has `"version": 1`. A save that fails (`os.replace` patched to
       raise) leaves the old file byte-identical (tests).
-* [ ] A file that is not JSON, `[]`, `null`, an unknown version, a probe not in `PROBES`, a
+* [x] A file that is not JSON, `[]`, `null`, an unknown version, a probe not in `PROBES`, a
       range not in `RANGES`, or a source on an off channel gives `None` and a message with
       the path. `MainWindow` then starts with the defaults and logs a WARNING; no exception
       (parametrized test).
-* [ ] Restart: in `MainWindow(state_path=p)` set CH2 probe ×10, CH3 off, 2 ms/div, position
+* [x] Restart: in `MainWindow(state_path=p)` set CH2 probe ×10, CH3 off, 2 ms/div, position
       1.5 div, CH1 offset +1.0 div, trigger CH2 falling 0.5 V Normal; close. A second
       `MainWindow(state_path=p)` shows the same values in `ControlPanel` (probe box "×10")
       and the worker has them at open (`worker.settings`, `worker.probes`) (test).
-* [ ] A file with generator `"enabled": true` gives a panel with the output off, and the
+* [x] A file with generator `"enabled": true` gives a panel with the output off, and the
       worker gets `enabled=False` at open (test). Decision §140 holds.
-* [ ] The folder comes back when it exists, else `Path.home()`. The cursor mode comes back.
+* [x] The folder comes back when it exists, else `Path.home()`. The cursor mode comes back.
       The saved geometry comes back: the window size after the restart equals the saved
       size (tests, offscreen).
-* [ ] `app.main([])` with `LOCALAPPDATA` at `tmp_path` and a FakeWindow passes
+* [x] `app.main([])` with `LOCALAPPDATA` at `tmp_path` and a FakeWindow passes
       `state_path` = `tmp_path/hantek6254/window-state.json`; `--simulated` passes none.
       `MainWindow()` with no path reads and writes no file (test). `guishot` PASS, and after
       it the real `window-state.json` is absent or has the time stamp of step 1.
-* [ ] `decisions.md` has the new section: the file, its keys and version, output off at
+* [x] `decisions.md` has the new section: the file, its keys and version, output off at
       start, no file for `--simulated` and for a window with no path, a bad file gives the
       defaults.
-* [ ] Verification passes: pytest count and time, I-03, I-01. `test_controls.py` and
+* [x] Verification passes: pytest count and time, I-03, I-01. `test_controls.py` and
       `test_gui.py` pass with no change.
 
 ## New corrections
 
+* None.
+
 ## Run log
+
+* **2026-12-03, run 1 (steps 1–7):** Gate: stage 170 COMPLETE. Baseline 408 passed in
+  10.16 s. `%LOCALAPPDATA%\hantek6254\window-state.json`: absent. Product: `gui/state.py`
+  (`WindowState`, `default_state_path()`, `load()`, atomic `save()` with the `Record.save()`
+  pattern: the stage 150 helper `_atomic_write` is private); `ControlPanel(...,
+  position=, offsets=)` keyword-only; `MainWindow(state_path=None)`, `window_state()`, the
+  save in `closeEvent()` (any exception is logged); `app.py` gives the real scope the path
+  and no `resize()`. The 408 tests passed unchanged (also `test_controls.py`,
+  `test_gui.py`). `test_state.py`: 29 tests. Final: 437 passed in 16.80 s; I-03 437 passed;
+  I-01 no match; `guishot` PASS 25.5 frames/s; the user's file still absent. Decision §180.
+* **Deviations:**
+  1. AC5 geometry: the offscreen screen is 800 × 800 and the shown window is at least about
+     1620 px wide, so `restoreGeometry()` clamps the width. The test checks the height
+     whole (700) and the width = min(saved, screen width).
+  2. A load message stays in the status bar after the device opens (`_on_opened()` keeps it).
+  3. Records also: `testing.md` §20 row, the measurements shard, `readme.md`.
+* **Left:** none.
 
 ## Mandatory actions for the next run
 
-* Do steps 1–7. Open no USB device. Do not run `guilive` or `genpanel`: they open the scope.
-* Never write the user's real file in a test. Every state path in a test is in `tmp_path`.
-  Every test that calls `app.main()` sets `LOCALAPPDATA` to `tmp_path`, keeps
-  `sys.excepthook` with monkeypatch, and removes the `launcher.log` handlers after (stage 170
-  `main()` sets up both).
-* `MainWindow` with no `state_path` must stay free of files. The instruments and
-  `test_gui.py` build it so. If a user probe of ×10 reached `guilive`, its volts checks
-  would fail.
-* Check every value before `ControlPanel` gets it. `_refresh()` calls `RANGES.index`,
-  `PROBES.index`, `depths.index` and `sources.index`; each raises `ValueError` for an
-  unknown value (`controls.py:263-279`).
-* Do not use the name `self.state`: it is the acquisition state (Stopped, Running). Use
-  `state_path` and `window_state()`.
-* Save the generator `enabled` as false and force it to false at load.
-* `closeEvent()` must not raise. The stage 170 hook would show an error box at each close.
-* The section number in `decisions.md`: run `grep -n "^## " decisions.md` and take the next
-  free number in tens. Do not renumber.
-* ASSUMPTION: `restoreGeometry()` works on an offscreen window that is not shown. If not,
-  show the window in the test (as `tests/test_zoom.py` does).
+* None. The stage is COMPLETE. Open question (replay settings saved at close): no user answer yet.
 
 ## Optional fixes
 
