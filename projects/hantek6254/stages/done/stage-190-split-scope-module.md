@@ -1,7 +1,7 @@
 # Stage 190 — Split scope.py by concern (no behaviour change)
 
-**Status:** NOT STARTED
-**Updated:** 2026-11-29
+**Status:** COMPLETE
+**Updated:** 2026-12-03
 **Cap:** 16 KB of plan text. 3 run log entries.
 
 ## Required reading
@@ -147,43 +147,69 @@ The line numbers in this file are from 2026-11-29, before stages 140, 150 and 16
 
 ## Acceptance criteria
 
-* [ ] `git diff <stage start> -- tests` is empty. `uv run pytest -q` passes with the same
+* [x] `git diff <stage start> -- tests` is empty. `uv run pytest -q` passes with the same
       count as the baseline. I-03 and I-01 pass. Count and time in the run log.
-* [ ] `writelog-after.txt` is byte-identical to `writelog-before.txt` (`cmp` prints
+* [x] `writelog-after.txt` is byte-identical to `writelog-before.txt` (`cmp` prints
       nothing). Thus C-02 needs no bench check.
-* [ ] `api-after.txt` is byte-identical to `api-before.txt`: the three signatures are the
+* [x] `api-after.txt` is byte-identical to `api-before.txt`: the three signatures are the
       same, and every `from hantek6254` name of `.llm/instruments` resolves. This includes
       `Scope`, `Settings`, `Trigger` from `hantek6254.device.scope` (`crosscheck/bench.py`,
       `crosscheck/gain.py`, `gencheck/gencheck.py`).
-* [ ] `scope.py` has at least 380 fewer lines than at the stage start (about 330
+* [x] `scope.py` has at least 380 fewer lines than at the stage start (about 330
       calibration lines plus about 80 lines of constants and helpers). `find src -name
       '*.py' -size +40k` prints nothing.
-* [ ] `names-after.txt` reports 0 undefined names in `src/hantek6254/device`.
-* [ ] grep finds no `_find_signals` in `src/` and no `AMPLITUDE_RANGE` in `scope.py` or
+* [x] `names-after.txt` reports 0 undefined names in `src/hantek6254/device`.
+* [x] grep finds no `_find_signals` in `src/` and no `AMPLITUDE_RANGE` in `scope.py` or
       `autocal.py`. `numpy` is imported at the top of `autocal.py`. `Frame.settings` is
       `Settings | None`. `open()` has one file-load helper and no `getattr(self.transport`.
       `_match_branches` calls `_clamp_fine`.
-* [ ] `timing.py` and `frontend.py` comments: `ASSUMPTION:` only on `GAINS` indices 0–1
+* [x] `timing.py` and `frontend.py` comments: `ASSUMPTION:` only on `GAINS` indices 0–1
       (or none, if stage 145 closed G-15), on `WINDOW_PRE_TICKS` and the `before` margin,
       and on AC coupling. `RELAY_KEEP_MASK` has its explanation. I-06 review in the run log.
-* [ ] Records updated: `systems/device.md` §Files names `frontend.py`, `record.py`,
+* [x] Records updated: `systems/device.md` §Files names `frontend.py`, `record.py`,
       `autocal.py`; the current `measurements` shard has the verification row.
 
 ## New corrections
 
 ## Run log
 
+### 2026-12-03 — run 1 (steps 1–8)
+
+* Stage start `3495118`. Gate: stages 140, 150, 160 `COMPLETE`. Baseline: 437 passed.
+* Before files made with PowerShell `>` before the first edit of `scope.py`: `writelog`
+  (273 lines), `names` (0 undefined names), `api` (3 signatures, 73 instrument names OK,
+  0 MISSING).
+* `record.py` 57 lines, `frontend.py` 53, `autocal.py` 399. `scope.py` 932 → 531 lines
+  (−401), 24,339 bytes. 437 passed after step 3 and after steps 4–5.
+* Deviations:
+  * Steps 4 and 5 for the calibration code in one edit: `autocal.py` was written with the
+    cleanup (`found` holds the level, `_clamp_fine` in `_match_branches`,
+    `_clamp_fullscale`, no `_find_signals`, `numpy` at the top).
+  * A fourth delegate, `Scope._match_fullscale`. The test
+    `test_match_fullscale_falls_back_to_the_nominal_slope` replaces `scope._phase_amplitudes`
+    and calls `scope._match_fullscale`. Thus every `autocal` step calls
+    `scope._phase_amplitudes()` through the object.
+  * `.llm/instruments/crosscheck/gain.py --coarse` (stage 145) set `device.scope.GAINS`.
+    `gain_register()` now reads `device.frontend.GAINS`, so the patch goes there (one line,
+    in the `.llm` commit; not run).
+  * `open()`: `_load_user_files()` makes the empty object, then loads, for each file in the
+    same order. The empty zero trim is now made after the `dds_scale` read. No effect: a
+    failed `open()` closes the scope.
+* Verification: `writelog`, `names` and `api` after files byte-identical (`cmp` prints
+  nothing). 437 passed in 12.82 s; 437 passed in 12.05 s with `usb.core.find` finding no
+  device (I-03). I-01 grep: no match. `find src -name '*.py' -size +40k`: nothing.
+  `git diff 3495118 -- tests`: empty. No `_find_signals` in `src/`, no `AMPLITUDE_RANGE`
+  in `scope.py` or `autocal.py`, no `getattr(self.transport`.
+* I-06 review: `timing.py` `GAINS`: stage 145 verified 5 mV/div (±0.35 %), so
+  `ASSUMPTION:` stays only for index 0 (2 mV/div, G-15). Window: `after` verified (stage
+  100); `ASSUMPTION:` for `WINDOW_PRE_TICKS` and the `before` margin. `frontend.py`: relay
+  bits with bit 7, DC verified (stage 135), `ASSUMPTION:` only for AC (G-07);
+  `RELAY_KEEP_MASK` has its explanation. Not in this stage, not changed: the 3 labels in
+  `generator.py` and `WAKE_WRITES` in `transport.py`.
+
 ## Mandatory actions for the next run
 
-* Do steps 1–8. No USB, no bench, no instrument run. Stages 140, 150 and 160 must be
-  `COMPLETE` first: they edit `scope.py`, and this stage moves their code.
-* Write the scripts and the `-before.txt` files before the first edit of `scope.py`.
-  Without them, AC 2, 3 and 5 cannot be checked. If a run stops after an edit and the
-  `-before.txt` files are missing, run `git stash -u` in `hantek6254\`, make them, then
-  `git stash pop`.
-* Do not edit a test to make it pass. A failing test means that the behaviour changed:
-  find the change in the moved code.
-* At the close, delete `.llm/scratch/stage-190/`.
+* None.
 
 ## Optional fixes
 
@@ -196,3 +222,4 @@ The line numbers in this file are from 2026-11-29, before stages 140, 150 and 16
   to `scope.py`. If the result is more than 550 lines, say so here and
   propose the next cut (for example, `initialize_frontend()` and `_route()` to
   `frontend.py`).
+  Result: 531 lines (−401), not more than 550: no next cut is necessary.

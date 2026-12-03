@@ -132,8 +132,9 @@ def cmd_gaincheck() -> int:
         # The levels below are set through the stage 130 generator line: no trim on top.
         scope.volts_cal.generator = None
         if COARSE is not None:
-            import hantek6254.device.scope as scope_module
-            scope_module.GAINS = (COARSE,) + tuple(scope_module.GAINS[1:])
+            # gain_register() reads GAINS in device.frontend (stage 190; was device.scope).
+            import hantek6254.device.frontend as frontend_module
+            frontend_module.GAINS = (COARSE,) + tuple(frontend_module.GAINS[1:])
             say(f"coarse gain code at 2 mV/div: {COARSE} (this session only)")
         gain, offset = generator_line()
         fid = enter_meter(dev)

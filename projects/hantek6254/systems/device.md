@@ -1,6 +1,6 @@
 # hantek6254 — system: device
 
-**Updated:** 2026-12-03 (stage 150)
+**Updated:** 2026-12-03 (stage 190)
 **Cap:** 40 KB.
 
 ## Files
@@ -9,9 +9,21 @@
   window constants, `lane_count()`, `depths_for()`, `divider_rate()`, `sampling_clock()`,
   `max_rate()`, `capture_window()`. Pure functions.
 * `hantek6254/src/hantek6254/device/scope.py` — dataclasses `Settings`, `Trigger`, `Frame`;
-  errors `SettingsError`, `CaptureError`; helpers `relay_bits()`, `adc_mux()`,
-  `gain_register()`, `start_address()`, `trigger_index()`; class
-  `Scope`.
+  errors `SettingsError`, `CaptureError`; class `Scope` (life cycle, `_load_user_files()`,
+  generator, ADC route, `apply()`, gains and offsets, `arm()`, `poll()`, `capture()`).
+  Thin delegates to `autocal`: `calibrate_zero()`, `calibrate_gain()`, `_match_fullscale()`,
+  `_phase_amplitudes()`. `start_address` and `trigger_index` stay importable here.
+* `hantek6254/src/hantek6254/device/frontend.py` (stage 190, from `scope.py`) — `ADC_DELAY`,
+  `RELAY_*` (with `RELAY_KEEP_MASK`), `DEFAULT_OFFSETS`, `OFFSET_COMMAND`, `relay_bits()`,
+  `adc_mux()`, `gain_register()`. Pure functions.
+* `hantek6254/src/hantek6254/device/record.py` (stage 190, from `scope.py`) — `CMD_STATUS`,
+  `CMD_ADDRESSES`, `STATUS_*`, `FULL_MEMORY_OVERRUN`, `TRIGGER_DELAY_TICKS`,
+  `start_address()`, `trigger_index()`. Pure functions.
+* `hantek6254/src/hantek6254/device/autocal.py` (stage 190, from `scope.py`) — `ZERO_*`,
+  `GAIN_*`, `INPUT_RATES`; `calibrate_zero(scope, ...)`, `calibrate_gain(scope, ...)`,
+  `phase_amplitudes(scope, ...)` and their private steps. They call `scope.apply()`,
+  `scope.capture()` and `scope._phase_amplitudes()` through the object (the model tests
+  replace them); the DAC and gain state stays on the `Scope`.
 * `hantek6254/src/hantek6254/device/calibration.py` — `Calibration`, `CalibrationError`,
   `block_start()` (stage 060); `AmplitudeTable`, `stream_channels()`, `gain_packet()`,
   `ZeroTrim`, `default_trim_path()`, `Calibration.codes_per_step()` (stage 105);

@@ -7,7 +7,10 @@
 ## Current state
 
 * **Active stage:** none.
-* **Last action:** 2026-12-03: stage 180 complete. The real scope window saves and
+* **Last action:** 2026-12-03: stage 190 complete. `scope.py` cut into `frontend.py`,
+  `record.py` and `autocal.py` (932 → 531 lines); no behaviour change (C-02 write log
+  identical, tests not changed); I-06 comments state what is verified.
+  Before: 2026-12-03: stage 180 complete. The real scope window saves and
   restores its setup in `window-state.json` (§180); generator output off at start.
   Before: 2026-12-03: stage 170 complete. One error box at a time (Stop
   first), both entries log and set the hook, device events logged with repeats
@@ -20,17 +23,11 @@
   closed; rate bound, `apply()` retry, short poll replies. C-02 write log identical.
   Before: 2026-12-03: stage 140 complete (criterion 7 not met: G-22, G-07).
   Generator trim in `volts-cal.json` (§170); G-12 closed; new G-22, G-23.
-  Before: 2026-12-03: stage 145 complete. CH3 ÷10 fault not reproduced after a
-  probe reseat (G-14 open, likely the probe ×1/×10 switch); CH3 gain is 1.4 % above the
-  others (corrected). 2, 5 mV/div factors by a 10 mV/div transfer: 5 mV/div ±0.35 %,
-  2 mV/div ±2 % (G-15); new zero trim; `volts-cal.json` 48 factors. Probes swapped (CH1
-  probe on CH3) on the bench.
-  Before: 138 (bench data under git), 135 (volts correction), 130 (FNIRSI cross
-  check), 125 (generator panel).
-* **Next action:** Stage 190, then 200, 210 (written 2026-11-29). The user starts each
+  Before: 145 (CH3 probe, 2 and 5 mV/div, G-15), 138, 135, 130, 125.
+* **Next action:** Stage 200, then 210 (written 2026-11-29). The user starts each
   stage.
-* **Verification:** 2026-12-03 (stage 180), `uv run pytest -q` in `hantek6254\`: 437 passed
-  in 16.80 s. `guishot` PASS.
+* **Verification:** 2026-12-03 (stage 190), `uv run pytest -q` in `hantek6254\`: 437 passed
+  in 12.82 s. `guishot` PASS (stage 180).
   Hardware: `gentrim` 6 of 6 PASS, `genpanel` 7 of 8 (stage 140); `gaincheck --small`
   5, 10 mV/div PASS (stage 145); `gaincheck` 0.01–10 V/div
   PASS, `guilive` 12 of 12 PASS (stage 135);
@@ -69,7 +66,7 @@
 | stage-160-calibration-file-error-no-retry | A damaged calibration file stops the retry loop | COMPLETE | 2026-12-03 |
 | stage-170-gui-error-reporting-status | GUI error reporting and calibration status | COMPLETE | 2026-12-03 |
 | stage-180-window-state-persistence | Save and restore the window state | COMPLETE | 2026-12-03 |
-| stage-190-split-scope-module | Split scope.py by concern | NOT STARTED | 2026-11-29 |
+| stage-190-split-scope-module | Split scope.py by concern | COMPLETE | 2026-12-03 |
 | stage-200-generator-instruments-ac-first-frame | Generator instruments on the application scope, AC coupling, first frame | NOT STARTED | 2026-11-29 |
 | stage-210-records-readme-refresh | Records and README refresh | NOT STARTED | 2026-11-29 |
 
