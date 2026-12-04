@@ -1,6 +1,6 @@
 # Stage 230 — Test infrastructure
 
-**Status:** NOT STARTED
+**Status:** COMPLETE
 **Updated:** 2026-12-03
 **Cap:** 16 KB of plan text. 3 run log entries.
 
@@ -110,32 +110,68 @@ Found in the backlog review of 2026-12-03 (line numbers of that date):
 
 ## Acceptance criteria
 
-* [ ] `tests/conftest.py` and `tests/helpers.py` exist. `git grep -n "from test_" -- tests`
+* [x] `tests/conftest.py` and `tests/helpers.py` exist. `git grep -n "from test_" -- tests`
       and `git grep -n "QT_QPA_PLATFORM" -- tests` find only `conftest.py`.
-* [ ] `git grep -n "def qapp\|def wait_until" -- tests` finds one definition of each.
-* [ ] A new test proves that a test that calls `usb.core.find` fails with the I-03 error.
+* [x] `git grep -n "def qapp\|def wait_until" -- tests` finds one definition of each.
+* [x] A new test proves that a test that calls `usb.core.find` fails with the I-03 error.
       `uv run pytest -q` passes with no other guard.
-* [ ] Each of the 17 test files passes alone, and the full suite passes in reverse file
+* [x] Each of the 17 test files passes alone, and the full suite passes in reverse file
       order.
-* [ ] `test_run_frame_rate` is gone; a fake-clock test checks the 1/30 s cap. `guishot`
+* [x] `test_run_frame_rate` is gone; a fake-clock test checks the 1/30 s cap. `guishot`
       PASS.
-* [ ] `FakeDevice(strict=True)` raises on an unscripted reply; the tests that need
+* [x] `FakeDevice(strict=True)` raises on an unscripted reply; the tests that need
       `strict=False` are listed in the run log.
-* [ ] `uv run pytest -q`: count ≥ 438, 3 runs pass. `git diff --stat` in `hantek6254\`
+* [x] `uv run pytest -q`: count ≥ 438, 3 runs pass. `git diff --stat` in `hantek6254\`
       shows `tests\` only.
-* [ ] `testing.md` §10, §20 and `invariants.md` I-03 match; `counts.py` prints `OK` for
+* [x] `testing.md` §10, §20 and `invariants.md` I-03 match; `counts.py` prints `OK` for
       every file.
 
 ## New corrections
 
 ## Run log
 
+### Run 2026-12-03 (claude-opus-5-5)
+
+* **Did:** Gate: stage 220 COMPLETE. Baseline `uv run pytest -q`: 438 passed in 13.48 s.
+  `counts.py` (scratch): 17 files OK. Step 2: `conftest.py` with the I-03 guard only: 438
+  passed, no test reaches `usb.core.find`; the `test_gui.py` guard removed. Steps 3–4:
+  `conftest.py` has the offscreen line, the session `qapp`, the pyqtgraph option guard,
+  `make_window` and `app_env`; `helpers.py` has `wait_until`, `close_windows` (close,
+  `deleteLater`, `sendPostedEvents(None, DeferredDelete)`), `pyqtgraph_options`, `Plug`,
+  `single`, `Clock`, `make_scope`, `writes`. Local copies out of `test_gui`, `test_state`,
+  `test_controls`, `test_launcher`, `test_zoom`, `test_generator_panel`, `test_scope`;
+  `test_generator.py` imports `helpers`. Unused imports removed (`test_gui` `sys`,
+  `test_controls` `QApplication`, `test_scope` `finder_for`, `Transport`). Step 5:
+  `test_frame_rate_cap_on_a_fake_clock` in place of `test_run_frame_rate`: the worker runs
+  in the test thread, the test calls its timer slot, the clock moves 1 ms per tick for 1 s:
+  30 frames, the first at 0.001 s (the first frame after open is dropped, G-18), each gap
+  1/30 s to 1/30 s + 1 ms, the frames sent are the polled frames in order. Guard tests in
+  `test_smoke.py`. Step 6: `FakeDevice(strict=False)`; trial with `scope_device()` strict:
+  63 failed, one cause: control IN 0xA2 0x1B00 (amplitude table) not scripted, the zeros
+  meant "no signature, x1". `scope_device()` now scripts that blank table and is strict by
+  default; then all pass. Every test makes its fake device through `scope_device()`, so no
+  test needs `strict=False`.
+* **Deviations from the initial plan:** `app_env` was also in two files: it moved to
+  `conftest.py`. The guard tests and a strict-device test are in `test_smoke.py` (3 → 6
+  tests), not in a new file, so the file count stays 17. `test_state.py` keeps its
+  `windows` fixture as a wrapper of `make_window` (it waits for `device_ready`, not for a
+  message). My first expected frame count was 29 (an arithmetic error); the run gave 30 and
+  the test asserts 30. C-01 slip: one edit script went through a Bash heredoc and the
+  backslashes changed; its assert stopped it before a write, and I wrote it again with the
+  Write tool. `sed -i` and the edit scripts saved some test files with LF; the index is LF,
+  so git shows no line-ending change. Optional fix (`gui` marker): not done.
+* **Verification:** `uv run pytest -q`: 441 passed in 10.50, 10.09 and 10.15 s; reverse
+  file order 441 passed in 9.95 s; each of the 17 files passes alone. `counts.py`: 17 files
+  OK, 441. `grep -rn` in `tests`: `from test_` nothing; `QT_QPA_PLATFORM` only
+  `conftest.py`; one `def qapp` (`conftest.py`), one `def wait_until` (`helpers.py`).
+  `guishot`: Run 57 frames in 2.00 s = 28.5 frames/s, PASS. I-01 grep: no match.
+  `git diff --stat` in `hantek6254\`: `tests\` only (10 files changed, 2 new).
+* **Stopped because:** complete.
+
 ## Mandatory actions for the next run
 
-* Do not change `hantek6254\src\`. A test that needs a product change is an open question.
-* Run the suite after each step. A test that fails after a move is a dependency on test
-  order: fix the set-up, do not skip the test.
-* No USB, no bench. `guishot` uses the simulated device.
+* None: the stage is complete. A new test uses `conftest.py` and `helpers.py`; it must not
+  import a test file.
 
 ## Optional fixes
 
