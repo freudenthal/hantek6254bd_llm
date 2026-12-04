@@ -2,12 +2,11 @@
 
 **Role:** open defects and missing work. Move a closed item to `known-gaps-closed.md`.
 **Cap:** 40 KB.
-**Updated:** 2026-12-03 (stage 220)
+**Updated:** 2026-12-04 (stage 250)
 
 | ID | Gap | Impact | Found on | Planned stage |
 |---|---|---|---|---|
 | G-24 | The FNIRSI 2C53T meter is the volts reference since stage 135 (`decisions.md` §150). It was not checked against an outside reference (stage 130 Open questions): there is no precision voltage source on the bench. | Every volts and generator figure since stage 135 (the volts factors, the generator trim, the README Accuracy) is relative to this meter. An error of the meter is in all of them. | 2026-11-29 | none (needs a reference the user has not got) |
-| G-19 | The clipping flag compares codes with 0 and 255. With 1 or 2 ADC inputs the cmd `0x1E` stream gain is not 1024, so the saturated code can be another value. ASSUMPTION: not measured. | A clipped signal can show no "Clipped" flag with 1 or 2 channels on. | 2026-11-29 | stage-250 (written) |
 | G-20 | Trigger index error at 500 MSa/s and 1 GSa/s is −2.3 to +2.5 samples (stage 100, no limit set). At 1.56–250 MSa/s it is within ±1 sample. | Trigger point up to 2.5 samples off at the two fastest rates. | 2026-11-28 | none |
 | G-14 | Hantek CH3 low-range input was intermittent in stage 135: at ≤ 1 V/div CH3 read 1/1.1 to 1/10 of the other channels. Stage 145, after the user reseated the CH3 probe: not reproduced in 5 runs and 3 small-range runs, about 90 min, both probe orders. CH3 reads 1.4 % higher than CH2, CH4 at all ranges with either probe (scope gain, in `volts-cal.json`). Likely cause, not proved: the ×1/×10 switch of the CH3 probe (stage 145 found all four probes on ×10 once; values between 1/1.1 and 1/10 fit a poor contact). | If it comes back, CH3 volts read up to 10× low with no message. Check the probe switch first. | 2026-11-29 | none |
 | G-15 | 2 mV/div volts factor repeats only to about ±2 % (stage 145, transfer from 10 mV/div at the same node levels: 1.042–1.067). The meter cannot check 2 mV/div: its ±0.3 mV error is 4–6 codes there. 5 mV/div is good (±0.35 % of the meter). Stage 135's "13–14 % low" was wrong (levels on the lower half of the screen, partly clipped); coarse code 13 is at its nominal gain. The node reads −5.5 to −6.2 mV at 0 V by the meter on 2 mV–0.1 V/div: not the scope input (shorted: < 0.06 mV) and not the probe (tip on its ground: < 0.08 mV); the cause is in the bench ground wiring, not found. | Volts at 2 mV/div about ±2 %. | 2026-11-29 | none |

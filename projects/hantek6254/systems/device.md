@@ -1,6 +1,6 @@
 # hantek6254 — system: device
 
-**Updated:** 2026-12-03 (stage 210)
+**Updated:** 2026-12-04 (stage 250)
 **Cap:** 40 KB.
 
 ## Files
@@ -134,7 +134,10 @@ set the signal generator output.
 * `read_frozen(address)` reads the frozen record again from a start address. It gives the same
   bytes as the frame (stage 050 hardware check).
 * `Frame(data, channels, rate, depth, triggered, trigger_index, start_address, settings,
-  gains)`. `gains` is the volts factor of each channel at its range (1 with no correction).
+  gains, clip_codes)`. `gains` is the volts factor of each channel at its range (1 with no
+  correction). `clip_codes` (stage 250) is the (low, high) code pair of a saturated ADC for
+  each channel 0–3, from the stream gains that were sent last (`clip_codes(gains,
+  stream_channels(...))`); (0, 255) at gain 1024 (`decisions.md` §190).
   `data` holds one `bytes` object per enabled channel. `trigger_index` is the first sample
   at or after the trigger edge (stage 100, `decisions.md` §60).
 
@@ -176,6 +179,11 @@ set the signal generator output.
   against input 1 (depends a little on the channel and the coarse gain); the odd branch of
   input 1 reads +0.2 to +0.55 %. A channel on two ADC inputs (upstream 3-channel order) read
   1 % high (CH3).
+* Stage 250: the FPGA gives floor((code × gain + offset) / 1024) and clamps it to 0–255
+  (`limit_codes()`). This unit's table gains at 0.5 V/div: 1107 (1 GSa/s), 1040 and 1052
+  (500 MSa/s, bare `Scope`); with the user files 1024 and 1034. A saturated input gives 0
+  and 255 there. Forced gains 1000 and 960 give 3/252 and 8/247 (also at 25 MSa/s: cmd
+  `0x1E` acts with 4 ADC inputs too).
 
 ## Signal generator (stage 120)
 

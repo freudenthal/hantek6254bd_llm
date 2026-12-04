@@ -1,6 +1,6 @@
 # hantek6254 — system: acquisition
 
-**Updated:** 2026-12-03 (stage 210)
+**Updated:** 2026-12-04 (stage 250)
 **Cap:** 40 KB.
 
 ## Files
@@ -32,8 +32,9 @@ no `volts-cal.json` each factor is 1. No record file load or save (`systems/anal
 * `time_axis(frame)`: `(k - origin) / rate` seconds. Origin = `trigger_index`, or `depth // 2`
   if not triggered.
 * `decode(frame, probes=(1, 1, 1, 1))` → `Waveform(channels, volts, time, rate, triggered,
-  clipped)`. The volts of channel `ch` use `frame.gains[ch]`. `clipped[i]` is true if channel `i` has a code 0 or 255: its volts are not valid
-  there.
+  clipped)`. The volts of channel `ch` use `frame.gains[ch]`. `clipped[i]` is true if channel `i` has a code at or past its pair in
+  `frame.clip_codes` (0 or 255 at stream gain 1024; stage 250, `decisions.md` §190): its
+  volts are not valid there.
 * `ScopeDevice` (runtime-checkable protocol): `open`, `close`, context manager, `apply`, `arm`,
   `poll`, `capture`, `read_frozen`, `set_generator` (stage 120); attributes `settings`, `channels`, `rate`, `depth`. `Scope`
   and `SimulatedScope` meet it with the same method parameters (unit test).
@@ -49,7 +50,7 @@ no `volts-cal.json` each factor is 1. No record file load or save (`systems/anal
     `capture()` times out with `CaptureError`.
   * `read_frozen(address)` gives the last frame again; another address raises `CaptureError`.
   * `calibration` is `Calibration.uniform()`. The same seed gives the same frames; `open()`
-    starts the noise again from the seed. Frames have `gains` 1 (no volts correction).
+    starts the noise again from the seed. Frames have `gains` 1 (no volts correction) and `clip_codes` (0, 255).
   * `set_generator(settings)` checks the settings and keeps them in `generator`. The
     simulator has no generator output.
   * A poll returns at once: the simulator does not pace frames in real time.

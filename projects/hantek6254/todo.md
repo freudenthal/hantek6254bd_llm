@@ -2,22 +2,26 @@
 
 **Role:** where the work is now. Read first. Write last.
 **Cap:** 6 KB. Move history to the stage run logs.
-**Updated:** 2026-12-03
+**Updated:** 2026-12-04
 
 ## Current state
 
 * **Active stage:** none.
-* **Last action:** 2026-12-03: stage 230 complete (`tests\` only). `tests/conftest.py`
-  (offscreen, I-03 guard for every test, pyqtgraph option guard, shared fixtures),
-  `tests/helpers.py`; no test file imports another; fake-clock frame cap test in place of
-  the wall-clock one; `scope_device()` strict. Stage 220 before: records refresh.
-* **Next action:** Stage 250 (written 2026-12-03; *bench*: CH1 on Gen Out). The user
-  starts each stage.
-* **Bench:** Hantek CH1 (probe ×1) on the probe compensation output (stage 200).
+* **Last action:** 2026-12-04: stage 250 complete. The FPGA clamps after the cmd `0x1E`
+  multiply; below gain 1024 a saturated input gives scaled limit codes (forced 1000: 3/252).
+  `Frame.clip_codes` from the sent gains, used by `decode()` and records (key `clip_codes`
+  only when not (0, 255)); decision §190; G-19 closed; new instrument `clipcheck`. Stage 230
+  before: test infrastructure.
+* **Next action:** No stage is written. Backlog priority: 300, 320, 390 (*bench*), 260
+  (*bench*), 270. A backlog review writes the next stages. The user starts each stage.
+* **Bench:** Hantek CH1 and CH2 on Gen Out (stage 250). The user can put CH1 back on the
+  probe compensation output.
 * **Verification** (one line per check):
-  * `uv run pytest -q` in `hantek6254\`: 441 passed in 10.15 s (stage 230, 2026-12-03).
-  * I-03: enforced by `tests/conftest.py`; I-01 grep: no match (stage 230, 2026-12-03).
+  * `uv run pytest -q` in `hantek6254\`: 455 passed in 11.46 s (stage 250, 2026-12-04).
+  * I-03: enforced by `tests/conftest.py`; I-01 grep: no match (stage 250, 2026-12-04).
   * `guishot`: PASS, 28.5 frames/s (stage 230, 2026-12-03).
+  * `clipcheck --two --record` PASS (A and B); `--force 1000`, `--force 960` PASS
+    (stage 250, 2026-12-04).
   * `guilive` 12 of 12, `--replug` PASS (stage 200, 2026-12-03).
   * `gencheck sweep` all PASS but 25 MHz (G-07), `live`, `keep` (stage 200, 2026-12-03).
   * `genpanel` 9 of 9 (stage 200, 2026-12-03).
@@ -65,7 +69,7 @@
 | stage-210-records-readme-refresh | Records and README refresh | COMPLETE | 2026-12-03 |
 | stage-220-records-refresh-2 | Records refresh II | COMPLETE | 2026-12-03 |
 | stage-230-test-infrastructure | Test infrastructure | COMPLETE | 2026-12-03 |
-| stage-250-clip-flag-stream-gain | Clip flag at a stream gain that is not 1024 | NOT STARTED | 2026-12-03 |
+| stage-250-clip-flag-stream-gain | Clip flag at a stream gain that is not 1024 | COMPLETE | 2026-12-04 |
 
 ## Key commands
 

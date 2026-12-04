@@ -2,7 +2,7 @@
 
 **Role:** what we chose and why. Append only. Number in tens.
 **Cap:** 40 KB.
-**Updated:** 2026-12-03 (stage 220)
+**Updated:** 2026-12-04 (stage 250)
 
 ## 10. Do not use the Hantek kernel driver
 
@@ -323,3 +323,27 @@
   windows). Loading the good keys of a damaged file (a mix of saved and default values that
   the user did not set). Saving the output state (§140: the output is off at start).
 * **Affects:** `gui/state.py`, `gui/window.py`, `gui/controls.py`, `gui/app.py`.
+
+## 190. Clip flag from the limit codes of the cmd 0x1E gains
+
+* **Date:** 2026-12-04
+* **Decision:** The FPGA gives floor((code × gain + offset) / 1024) for each stream and clamps
+  the result to 0–255 (measured, stage 250). `poll()` puts a (low, high) pair for each
+  channel in `Frame.clip_codes`, from the gains that were sent last (`limit_codes()`,
+  `clip_codes()` in `device/calibration.py`). A channel in two or more streams gets the
+  highest low and the lowest high. `decode()` and `Record.waveform()` flag a channel that
+  has a code at or past its pair. At a gain of 1024 or more the pair is (0, 255): no change.
+  A record keeps the pairs; the file has the key `clip_codes` only when a pair is not
+  (0, 255). `SimulatedScope` frames have (0, 255).
+* **Why:** `clipcheck` on this unit (CH1, CH2 on Gen Out, DC ±3.0 V at 0.5 V/div): at the
+  table gains of this unit (1034–1107) a saturated input gave exactly 0 and 255 at 1 GSa/s
+  and 500 MSa/s: a clamp (a wrap would give 247 and 8 at gain 1107). With a forced gain of
+  1000 it gave 3 and 252, with 960 it gave 8 and 247, at 1 GSa/s and at 25 MSa/s: the
+  predicted values. The old test (code 0 or 255) did not flag them. A table ratio or a
+  gain match factor below 1 (another unit, another range) would hide a clipped signal (G-19).
+* **Rejected options:** A fixed margin from 0 and 255 (it flags valid codes at gain 1024 and
+  misses a gain below about 0.97). Clamp the codes in software (it changes the saved codes).
+  Calculate the pairs again from the record settings (a record does not keep the stream
+  gains or the gain match).
+* **Affects:** `device/calibration.py`, `device/scope.py`, `acquisition/decode.py`,
+  `analysis/records.py`; G-19 closed.

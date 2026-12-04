@@ -1,7 +1,7 @@
 # Stage 250 — Clip flag at a stream gain that is not 1024
 
-**Status:** NOT STARTED
-**Updated:** 2026-12-03
+**Status:** COMPLETE
+**Updated:** 2026-12-04
 **Cap:** 16 KB of plan text. 3 run log entries.
 
 ## Required reading
@@ -109,33 +109,62 @@ test `== 255` misses it. For g > 1024 the result passes 255: clamp or wrap is no
 
 ## Acceptance criteria
 
-* [ ] The step 2 prediction table and the measured stream gains of cases A and B are in
+* [x] The step 2 prediction table and the measured stream gains of cases A and B are in
       the run log.
-* [ ] `clipcheck --before` output (min, max, end codes per case) is in the run log, and
+* [x] `clipcheck --before` output (min, max, end codes per case) is in the run log, and
       `decisions.md` §190 names clamp, wrap, or scaled limit codes from it.
-* [ ] `clipcheck` exit 0: at 1 GSa/s and 500 MSa/s (and 2 channels if cabled), DC ±3 V at
+* [x] `clipcheck` exit 0: at 1 GSa/s and 500 MSa/s (and 2 channels if cabled), DC ±3 V at
       0.5 V/div is flagged in cases A and B; 0 V is not flagged; 25 MSa/s control flagged.
-* [ ] A saved and loaded record of a clipped 1 GSa/s frame shows "Clipped" (unit test, and
+* [x] A saved and loaded record of a clipped 1 GSa/s frame shows "Clipped" (unit test, and
       one record saved by `clipcheck` and loaded with `Record.load()`).
-* [ ] A record with limit codes (0, 255) has no new key (upstream keys and `gains` only).
-* [ ] `uv run pytest -q` passes with more tests than the baseline; I-03 and I-01 pass.
-* [ ] G-19 is closed (or kept open with the measured facts and a reason).
-* [ ] The systems documents, `testing.md` and the README name the new behaviour; both
+* [x] A record with limit codes (0, 255) has no new key (upstream keys and `gains` only).
+* [x] `uv run pytest -q` passes with more tests than the baseline; I-03 and I-01 pass.
+* [x] G-19 is closed (or kept open with the measured facts and a reason).
+* [x] The systems documents, `testing.md` and the README name the new behaviour; both
       `find` commands give no new file.
 
 ## New corrections
 
 ## Run log
 
+### Run 2026-12-03 to 2026-12-04 (claude-opus-5-5)
+
+* **Did:** Gate: stage 230 COMPLETE. Baseline `uv run pytest -q`: 441 passed in 9.72 s.
+  Step 2 (scratch `predict.py`, no USB): out = floor((code × g + offset) / 1024). Gain 900:
+  16/240; 950: 9/246; 1000: 3/252; 1025: 0/255; 1050: −3/258 (clamp 0/255, wrap 253/2);
+  1100: −9/264 (clamp 0/255, wrap 247/8); 1150: −16/271 (clamp 0/255, wrap 240/15); code 128
+  stays 128. Step 3: new `clipcheck`. Bench: CH1 and CH2 on Gen Out (the user). `--before
+  --two`: case A gains 1 GSa/s 1107 ×4, 500 MSa/s 1040, 1040, 1052, 1052, 25 MSa/s 1024;
+  case B 1 GSa/s 1024, 500 MSa/s CH1 1024, 1024, 1034, 1034, CH1 + CH2 1024. ±3 V gave all
+  4096 codes 255 or 0 in every mode and both cases (flagged); off: 128–130 (not flagged).
+  So the FPGA clamps; this unit has no gain below 1024. `--force 1000` and `--force 960`
+  (case A, CH1 1 GSa/s and 25 MSa/s): 252/3 and 247/8, exactly the prediction, `clipped`
+  False: G-19 is real for a gain below 1024. Decision §190 (clamp, scaled limit codes
+  below 1024). Step 4: `limit_codes()`, `clip_codes()`, `gain_offset()` in
+  `device/calibration.py`; `Frame.clip_codes`; `poll()` fills it from `_gains` and
+  `stream_channels()`; `decode()` and `Record.waveform()` flag at or past the pair;
+  `Record.clip_codes`, file key `clip_codes` only when not (0, 255), checked at load. 14
+  tests (scope 3, decode 1, records 10). Step 5: `clipcheck --two --record`: PASS (A and B,
+  32 channel captures; both records load "Clipped", no `clip_codes` key). `--force 1000
+  --record`: PASS, `clip_codes` (3, 252), the record has the key and loads "Clipped".
+  `--force 960`: PASS, (8, 247). Generator off after each run.
+* **Deviations from the initial plan:** `clipcheck --force GAIN` is new (the user agreed
+  before each run): this unit's table gives no gain below 1024, so the case of G-19 needed a
+  forced cmd `0x1E` (volatile, no EEPROM write). After the fix `--force` gives PASS/FAIL.
+  `poll()` makes the limit codes from the gains that were sent last, not `apply()`: so they
+  are also right after the gain calibration (`autocal`) and a forced gain. `SimulatedScope`
+  is not changed: the `Frame` default is (0, 255). The `--help` parse check was stopped once
+  by the user; no USB. The session ended once during a bench question; I asked again.
+  Optional fix (`capturecheck` prints `scope._gains`): not done.
+* **Verification:** `uv run pytest -q`: 455 passed in 11.46 s. `counts.py` (scratch): 17
+  files OK, 455. I-03: the `conftest.py` guard. I-01 grep: no match. `find .llm -name '*.md'
+  -size +40k`: nothing; `find .llm/instruments -size +40k`: the 4 crosscheck data files
+  only. `clipcheck.py` 8.4 KB.
+* **Stopped because:** complete.
+
 ## Mandatory actions for the next run
 
-* Ask the user before every USB run. Never write the Hantek EEPROM. Switch the generator
-  off at the end of each run, also after an error (`try`/`finally`).
-* Use 0.5 V/div and ±3.0 V only (Bench).
-* Use `scope_factory()` for case B (C-03). Case A uses a bare `Scope` on purpose: it is the
-  only case where the gains are surely not 1024.
-* If the FPGA result does not fit any of the three shapes, stop after step 3 and ask the
-  user.
+* None: the stage is complete. The bench can go back to CH1 on the compensation output.
 
 ## Optional fixes
 

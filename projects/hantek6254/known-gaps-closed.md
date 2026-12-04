@@ -2,7 +2,7 @@
 
 **Role:** gaps that are closed. Append only.
 **Cap:** 40 KB.
-**Updated:** 2026-12-03
+**Updated:** 2026-12-04
 
 | ID | Gap | Closed on | Closed by | How |
 |---|---|---|---|---|
@@ -22,3 +22,4 @@
 | G-18 | First frame after `open()` read 2.40 V instead of 2.00 V (stage 050). | 2026-12-03 | stage-200 | Still there: `capturecheck --first` (5 cycles of the worker's open) frame 1 Vpp 2.27–2.40 V against frame 2 2.07 V, error 10–16 % (limit 2 %). The worker drops the first frame after each open and reconnect (`_tick()`, no capture in `open_device()`); `test_first_frame_after_each_open_is_dropped`. `capturecheck --signal` discards one frame. Cause not found. |
 | G-22 | Run frame rate after a generator change 6.5–9.5 frames/s in `genpanel` check 6 (stage 140). | 2026-12-03 | stage-200 | Not reproduced: `genpanel` on `scope_factory()` check 6 at 29.0, 28.5, 29.0 frames/s (3 runs, limit 15). Cause not known. |
 | G-21 | No setting is kept between runs. V/div, probe, timebase, trigger, generator values, and the window size go back to the defaults at each start. | 2026-12-03 | stage-180 | `gui/state.py` saves and restores the channels (V/div, coupling, probe, position), timebase, position, depth, trigger, generator values (output off at start), cursor mode, folder and window geometry in `%LOCALAPPDATA%\hantek6254\window-state.json` (decision §180, `tests/test_state.py` 29 tests). Closed in the 2026-12-03 backlog review: stage 180 did not move the row. |
+| G-19 | The clipping flag compares codes with 0 and 255. With 1 or 2 ADC inputs the cmd `0x1E` stream gain is not 1024, so the saturated code can be another value. | 2026-12-04 | stage-250 | Measured (`clipcheck`, DC ±3.0 V at 0.5 V/div): this unit's gains 1034–1107 give 0 and 255 (the FPGA clamps); forced gains 1000 and 960 give 3/252 and 8/247 and the old test did not flag them. `Frame.clip_codes` from the sent gains, used by `decode()` and `Record.waveform()`; record key `clip_codes` only when a pair is not (0, 255) (decision §190). After the fix all saturated captures are flagged, 0 V is not. |
