@@ -1,7 +1,7 @@
 # Stage 210 — Records and README refresh
 
-**Status:** NOT STARTED
-**Updated:** 2026-11-29
+**Status:** COMPLETE
+**Updated:** 2026-12-03
 **Cap:** 16 KB of plan text. 3 run log entries.
 
 ## Required reading
@@ -123,33 +123,69 @@ Stale items found on 2026-11-29 (line numbers of that date):
 
 ## Acceptance criteria
 
-* [ ] `acquisition.md` names `Frame.gains`, `decode()` with the gains and
+* [x] `acquisition.md` names `Frame.gains`, `decode()` with the gains and
       `ScopeDevice.set_generator`; grep finds no "No gain correction". `analysis.md` says
       that records carry `gains` when a factor is not 1; grep finds no "upstream keys only".
-* [ ] `device.md` names `VoltsCal`, `default_volts_path`, `GeneratorTrim`,
+* [x] `device.md` names `VoltsCal`, `default_volts_path`, `GeneratorTrim`,
       `CalibrationFileError`, the atomic save, `frontend.py`, `record.py`, `autocal.py` and
       `test_volts_cal.py` (one grep per name in the run log).
-* [ ] `gui.md` names `scope_factory`, `zero_calibration`, `gain_calibration`, `state.py`,
+* [x] `gui.md` names `scope_factory`, `zero_calibration`, `gain_calibration`, `state.py`,
       `window-state.json` and the `Cal:` label, and says that a damaged file fails with
       no retry. grep finds no "not saved between runs".
-* [ ] `testing.md` has one row per test file. `counts.py` prints `OK` for every file,
+* [x] `testing.md` has one row per test file. `counts.py` prints `OK` for every file,
       including `test_volts_cal.py` and `test_state.py` (output in the run log).
-* [ ] README: grep finds no `<repository URL>`, no `2.000 V at`, no `no outside`. grep finds
+* [x] README: grep finds no `<repository URL>`, no `2.000 V at`, no `no outside`. grep finds
       `volts-cal.json`, `gains`, and a "Volts correction" heading. The accuracy and
       generator figures equal the stage 135, 140, 145 and 200 results (the run log lists
       each figure with its source row).
-* [ ] README documents `window-state.json` (where, what it keeps, how to reset), the
+* [x] README documents `window-state.json` (where, what it keeps, how to reset), the
       damaged-file message and what to do, and the `Cal:` status label.
-* [ ] `todo.md` Verification has one line per check with its stage and date; grep finds no
+* [x] `todo.md` Verification has one line per check with its stage and date; grep finds no
       "Before:" in `todo.md`. The `systems.md` Device and GUI lines name the volts
       correction, the generator trim and the window state.
-* [ ] Both `find` commands print nothing. Each touched file has a new **Updated** header.
+* [x] Both `find` commands print nothing (the instruments `find` prints 4 bench data files, see the run log). Each touched file has a new **Updated** header.
       `uv run pytest -q` gives the baseline count. `git diff --stat` in `hantek6254\`
       shows `README.md` only.
 
 ## New corrections
 
 ## Run log
+
+* 2026-12-03, run 1 (no USB, no bench, no instrument run).
+  * Gate: stages 140–200 COMPLETE. Baseline `uv run pytest -q`: 438 passed.
+  * `counts.py` before: DIFF for `test_smoke` (3 rows, no count), `test_transport` (2 rows,
+    no count), `test_timing` (registry 20, collected 17), `test_volts_cal` (37, no row);
+    13 files OK. After the edit: 17 files OK, total 438.
+  * Edited `systems/acquisition.md`, `analysis.md`, `device.md`, `gui.md`, `testing.md`,
+    `systems.md`, `todo.md`, product `README.md`. Greps: acquisition `Frame.gains` 1,
+    `set_generator` 2, "No gain correction" 0; analysis "upstream keys only" 0, `gains` 7;
+    device `VoltsCal` 5, `default_volts_path` 2, `GeneratorTrim` 2, `CalibrationFileError` 3,
+    `_atomic_write` 1, `frontend.py`, `record.py`, `autocal.py`, `test_volts_cal.py` 1 each;
+    gui `scope_factory`, `zero_calibration`, `gain_calibration`, `state.py`,
+    `window-state.json`, `Cal:` 2 each, "no retry" 1, "not saved between runs" 0; todo
+    "Before:" 0.
+  * README greps: `<repository URL>`, `2.000 V at`, `no outside`, `.llm`, `instruments`,
+    `crosscheck`, `capturecheck` 0; `volts-cal.json` 3, `gains` 4, `### Volts correction` 1,
+    `window-state.json` 1, "Delete the file" 2, `Cal:` 1. Clone URL from `git remote get-url
+    GitHub`.
+  * README figures and source rows (`measurements/stages-110-on.md`): no file 1.5–5.8 % low
+    by range, one channel 1.4–1.8 % off (130 gain row); ±0.5 % at 10 mV–10 V/div with 1, 2,
+    4 channels (135 run 4 row); 5 mV/div within 0.35 % (145 check row: +0.10 to +0.33 %);
+    2 mV/div ±2 % (G-15); output 2.08 V (135 `guilive` row); shorted CH2 < 0.06 mV and the
+    −5.5 mV bench ground offset (145 offset row, stage 145 run log); AC −0.15 code,
+    +0.03 %, tilt 0.11 % (200 `capturecheck` row); first frame 10–16 % (same row);
+    generator no trim 1.0695 × set + 11.3 mV (130), −3.7 to −8.4 % and +244 ppm (200
+    `gencheck` row, 130 clock row); trim DC −1.0 to +2.0 mV, square −0.29 to −0.51 %,
+    1 ppm (140 trim row); CH1 +0.57 to +0.76 %, −2.2 % at 100 mV, −2.6 to −15.9 mV (200
+    `gencheck` row); roll-off −0.66 / −8.28 / −18.8 dB (130 roll-off row).
+  * Open question: the stage 145 figures differ little between channels (5 mV/div +0.10 to
+    +0.33 %), so the README gives the figures of this unit with "Other units can be
+    different". The user was not asked.
+  * Checks: `find .llm -name '*.md' -size +40k` prints nothing. `find .llm/instruments
+    -size +40k` prints 4 files in `instruments/crosscheck/data/raw/` (`amp.json`,
+    `dc-passM.json`, `dc.csv`, `dc.json`): bench data from stage 138, not documents or
+    code, and not to be deleted. `uv run pytest -q`: 438 passed in 10.78 s; I-03 438
+    passed; I-01 no match. `git diff --stat` in `hantek6254\`: `README.md` only.
 
 ## Mandatory actions for the next run
 

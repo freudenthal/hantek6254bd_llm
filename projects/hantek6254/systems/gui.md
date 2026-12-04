@@ -1,12 +1,13 @@
 # hantek6254 — system: GUI
 
-**Updated:** 2026-12-03 (stage 180)
+**Updated:** 2026-12-03 (stage 210)
 **Cap:** 40 KB.
 
 ## Files
 
 * `hantek6254/src/hantek6254/gui/worker.py` — `AcquisitionWorker`, states `STOPPED`,
-  `RUNNING`, `SINGLE`, `AUTO_TIMEOUT_S`, `describe()`.
+  `RUNNING`, `SINGLE`, `AUTO_TIMEOUT_S`, `describe()`, `CalStatus`, `cal_status()` (stage
+  170).
 * `hantek6254/src/hantek6254/gui/controls.py` — `ControlPanel`, `TIMEBASES`, `timebase_rate()`,
   `trigger_code()`, `DEPTH`, `PROBES` (1, 10, 100), `POSITION_LIMIT`, `DIVISIONS_X`,
   `DIVISIONS_Y`, `CHANNEL_COLORS`, `format_volts()`, `format_rate()`, `format_seconds()`,
@@ -23,13 +24,16 @@
   `DEFAULT_TRIGGER`, `DEFAULT_LEVEL`, `COLUMNS`, `MEASURE_INTERVAL_S`.
 * `hantek6254/src/hantek6254/gui/app.py` — `main(argv)`. Script entry `hantek6254` in
   `pyproject.toml`. Stage 110: `gui_main(argv)` (GUI entry `hantek6254-gui`, no console),
-  `shortcut_command()`.
+  `shortcut_command()`. `scope_factory()` (stage 135), `zero_calibration()` (stage 105),
+  `gain_calibration()` (stage 106).
+* `hantek6254/src/hantek6254/gui/state.py` (stage 180) — `WindowState`, `STATE_VERSION`,
+  `GENERATOR_KEYS`, `default_state_path()`, `load()`, `save()`.
 * `hantek6254/src/hantek6254/gui/launcher.py` (stage 110) — `draw_icon()`, `app_icon()`,
   `write_icon()`, `setup_log()`, `report_error()`, `set_app_id()`, `install_shortcuts()`,
   `remove_shortcuts()`, `gui_executable()`.
 * `hantek6254/tests/test_gui.py`, `hantek6254/tests/test_controls.py`,
   `hantek6254/tests/test_launcher.py`, `hantek6254/tests/test_zoom.py`,
-  `hantek6254/tests/test_generator_panel.py`.
+  `hantek6254/tests/test_generator_panel.py`, `hantek6254/tests/test_state.py`.
 * `hantek6254/README.md` — end-user documentation.
 * `.llm/instruments/guishot/guishot.py` — offscreen render and frame rate, simulated device.
 * `.llm/instruments/guilive/guilive.py` — offscreen window checks on the real scope.
@@ -59,12 +63,16 @@ missing or lost scope and connect again.
 * Tick: if no frame is pending, arm (if not armed) and poll. A ready frame is decoded and kept
   in `_pending`, and the next capture is armed at once (not in Single). The pending frame is
   sent when 1/30 s has passed since the last frame. Single stops after one frame.
+* First frame (stage 200, G-18 closed): `open_device()` sets `_drop_first` before `opened`;
+  `_tick()` drops the first frame after each open (start and reconnect) and arms again. On
+  the scope that frame read 10–16 % more Vpp than frame 2 (`capturecheck --first`). The
+  open does not capture (a Normal trigger with no edge would make the open fail).
 * Errors: `CaptureError` → `failed`, arm again, continue. Other `TransportError` → stop, close
   the device, `closed(message)`, start the retry timer. A `TransportError` at open does the
   same. Any other exception at open (for example `CalibrationFileError`, a damaged
   calibration file) is permanent (stage 160): stop, close, `closed(message)`, then
-  `failed(message)` (for a damaged file + "Delete the file or make it again: <path>"), no
-  retry; the window shows "No device", buttons off, "Error: ...". The user fixes the file
+  `failed(message)` (for a damaged file + "Delete the file or make it again: <path>");
+  no retry; the window shows "No device", buttons off, "Error: ...". The user fixes the file
   and starts the application again. Any other exception after open → `failed`, stop. In Auto mode, no frame in `AUTO_TIMEOUT_S` (2 s) + 3 × record
   time → `CaptureError`.
 * After a reconnect the state is Stopped. The settings stay.
@@ -79,7 +87,8 @@ missing or lost scope and connect again.
 
 * `MainWindow(device_factory=SimulatedScope, settings=DEFAULT_SETTINGS,
   trigger=DEFAULT_TRIGGER, probes=(1, 1, 1, 1), device_name="Simulated device",
-  timebase=0.5e-3, level=1.0, retry_ms=2000)`. The factory is called in the worker thread. The
+  timebase=0.5e-3, level=1.0, retry_ms=2000, state_path=None)`. With no `state_path` no
+  state file is read or written (simulated device, instruments, tests). The factory is called in the worker thread. The
   control panel computes the rate; `settings.rate` is not used.
 * Defaults: CH1–CH4, 1 V/div, DC, ×1, position 0, 0.5 ms/div (816.99 kSa/s), depth 4096,
   horizontal position 0, rising trigger on CH1 at 1 V, Auto.
@@ -155,9 +164,13 @@ missing or lost scope and connect again.
   labels. `opened` (INFO), `closed` and `failed` (WARNING) go to the `hantek6254` log; a
   repeated line only counts ("The last message repeated N times."). Both entries
   (`main()`, `gui_main()`) write the log and set `launcher.install_hook()`; one error box
-  at a time, only on the GUI thread, after `launcher.on_error` (Stop).
-* `main(argv)`: the real `Scope` (title "Hantek 6254BD — USB"), or `--simulated`; optional
-  record path. `WA_DeleteOnClose`. Side panel 380 px. Stage 180: the real scope gets
+  at a time (`launcher.report_error()`), only on the GUI thread, after `launcher.on_error`
+  (Stop).
+* `main(argv)`: the real scope from `scope_factory()` (a `Scope` with
+  `default_trim_path()`, `default_gain_path()`, `default_volts_path()`; title "Hantek 6254BD
+  — USB"), or `--simulated`; optional record path. `--zero-cal` runs `zero_calibration()`
+  and `--gain-cal` runs `gain_calibration()`: measure, save, print the result, exit code 1
+  for a `TransportError` or `CalibrationFileError`. `WA_DeleteOnClose`. Side panel 380 px. Stage 180: the real scope gets
   `state_path=default_state_path()` (`%LOCALAPPDATA%\hantek6254\window-state.json`):
   the window restores the channels, probes, positions, timebase, depth, trigger,
   generator values, cursor mode, folder and size, and saves them at close (§180). A bad

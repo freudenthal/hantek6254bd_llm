@@ -1,6 +1,6 @@
 # hantek6254 — system: analysis
 
-**Updated:** 2026-11-28 (stage 100)
+**Updated:** 2026-12-03 (stage 210)
 **Cap:** 40 KB.
 
 ## Files
@@ -28,7 +28,8 @@ hantek6254bd-mac `waveform.py` (references §54). Write CSV. No Qt, no USB.
   2 crossings or Vpp ≤ `resolution` (the GUI gives 2 ADC codes). numpy only, no Python loop
   over samples.
 * `Record(raw, rate, scales, probes, couplings, source, slope, level, trigger_index, time_div,
-  channels, average=None, averages=1)`. `scales` are V/div at the BNC. `level` is volts at the
+  channels, average=None, averages=1, gains=(1, 1, 1, 1))`. `gains` is the volts factor of each
+  channel (stage 135, from `Frame.gains`); `waveform()` and `write_csv()` use it. `scales` are V/div at the BNC. `level` is volts at the
   probe tip (upstream `scope.py`: threshold `128 + 25 × level / (scale × probe)`). `channels`
   and `source` are 0-based; the file has 1-based `channels` and a 0-based `source`.
 * `Record.from_frame(frame, probes, trigger, level, time_div)`. If the trigger source is not in
@@ -36,12 +37,15 @@ hantek6254bd-mac `waveform.py` (references §54). Write CSV. No Qt, no USB.
 * `Record.waveform()` → `Waveform` (averaged codes if the file has them). `Record.settings` →
   `Settings`.
 * `save(path)`: compact JSON, `allow_nan=False`, temporary file in the same folder, then
-  `os.replace`. Keys: the upstream keys only (upstream `Waveform(**data)` refuses other keys).
-  `version` 1 if the channels are 1..n and n ≠ 3, else 2. Probes are written as int if whole.
+  `os.replace`. Keys: the upstream keys, and `gains` (4 factors, rounded to 6 decimals) only
+  when a factor is not 1. A record of a scope with no volts correction has no `gains` key.
+  ASSUMPTION: hantek6254bd-mac refuses a file with `gains` (its `Waveform(**data)`
+  refuses unknown keys); not tested (backlog 360). `version` 1 if the channels are 1..n and n ≠ 3, else 2. Probes are written as int if whole.
 * `load(path)`: limit 8 MB; all upstream checks (version, channels, base64, depth in `DEPTHS`,
   memory, rate 0–1 GHz, time/div 0–1000 s, finite level, source, slope, trigger index, 4
   scales/probes/couplings, values in `RANGES`, probes 1/10/100, AC/DC, averages 1–64 with
-  `average` codes 0–255). Unknown keys are refused. Errors: `RecordError` with the file name.
+  `average` codes 0–255). `gains` is optional: a list of 4 numbers in `VOLTS_FACTOR_LIMIT`
+  (0.85–1.2); no `gains` gives factors 1. Other unknown keys are refused. Errors: `RecordError` with the file name.
 * `write_csv(path)`: header `time_s`, `CHn_V` (or `CHn_avg_V`), `CHn_code`; one row for each
   sample; time 0 = trigger index, or depth / 2.
 
@@ -57,4 +61,5 @@ hantek6254bd-mac `waveform.py` (references §54). Write CSV. No Qt, no USB.
 ## Depends on
 
 * `hantek6254.acquisition.decode` (`Waveform`, `codes_to_volts`, `CENTER`, `CODES_PER_DIV`).
-* `hantek6254.device` (`Frame`, `Settings`, `Trigger`, `DEPTHS`, `MEMORY`, `RANGES`).
+* `hantek6254.device` (`Frame`, `Settings`, `Trigger`, `DEPTHS`, `MEMORY`, `RANGES`,
+  `VOLTS_FACTOR_LIMIT`).

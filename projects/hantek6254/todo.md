@@ -7,20 +7,25 @@
 ## Current state
 
 * **Active stage:** none.
-* **Last action:** 2026-12-03: stage 200 complete. `gencheck` and `genpanel` on
-  `scope_factory()` with final limits (amplitude 2 %, offset 2 % + 35 mV; panel ±3 %, ±1.5 %);
-  AC coupling verified (G-07 AC half closed); the first frame after open read 10–16 % high,
-  so the worker drops it (G-18 closed); G-22 not reproduced; `guilive --replug` PASS twice.
-  Before: 190 (`scope.py` split), 180 (window state), 170 (error box, cal label), 160
-  (no retry on a damaged file), 150 (calibration file safety), 145, 140, 138, 135.
-* **Next action:** Stage 210 (written 2026-11-29). The user starts each stage.
+* **Last action:** 2026-12-03: stage 210 complete. `systems/` device, gui, acquisition,
+  analysis and `testing.md` §20 (one row per test file, all counts OK) match the code;
+  product `README.md`: clone URL, accuracy with and without `volts-cal.json`, Volts
+  correction, generator accuracy, `gains` in records, window settings, damaged file, `Cal:`.
+* **Next action:** no stage written. The user names the next stage (see `backlog.md`).
 * **Bench:** Hantek CH1 (probe ×1) on the probe compensation output (stage 200).
-* **Verification:** 2026-12-03 (stage 200), `uv run pytest -q` in `hantek6254\`: 438 passed
-  in 10.85 s. `guishot` PASS (stage 180).
-  Hardware (stage 200): `gencheck sweep` all PASS but 25 MHz on the node (G-07), `live`,
-  `keep`; `genpanel` 9 of 9; `capturecheck --signal`, `--ac` PASS; `guilive` 12 of 12,
-  `--replug` PASS. Earlier: `gentrim` 6 of 6 (140); `gaincheck --small` (145);
-  `gaincheck` 0.01–10 V/div (135); `crosscheck` (130); `accuracy` (107, G-11).
+* **Verification** (one line per check):
+  * `uv run pytest -q` in `hantek6254\`: 438 passed in 10.78 s (stage 210, 2026-12-03).
+  * I-03 (no device): 438 passed; I-01 grep: no match (stage 210, 2026-12-03).
+  * `guishot`: PASS (stage 180, 2026-12-03).
+  * `guilive` 12 of 12, `--replug` PASS (stage 200, 2026-12-03).
+  * `gencheck sweep` all PASS but 25 MHz (G-07), `live`, `keep` (stage 200, 2026-12-03).
+  * `genpanel` 9 of 9 (stage 200, 2026-12-03).
+  * `capturecheck --signal`, `--ac` PASS (stage 200, 2026-12-03).
+  * `crosscheck gentrim` 6 of 6 (stage 140, 2026-12-03).
+  * `crosscheck gaincheck --small` (stage 145, 2026-12-03).
+  * `crosscheck gaincheck` 0.01–10 V/div within ±0.5 % (stage 135, 2026-11-29).
+  * `crosscheck` meter reference (stage 130, 2026-11-29).
+  * `accuracy` (stage 107, 2026-11-28; G-11).
 * **Blocked on:** nothing.
 * **Uncommitted work:** none.
 
@@ -56,7 +61,7 @@
 | stage-180-window-state-persistence | Save and restore the window state | COMPLETE | 2026-12-03 |
 | stage-190-split-scope-module | Split scope.py by concern | COMPLETE | 2026-12-03 |
 | stage-200-generator-instruments-ac-first-frame | Generator instruments on the application scope, AC coupling, first frame | COMPLETE | 2026-12-03 |
-| stage-210-records-readme-refresh | Records and README refresh | NOT STARTED | 2026-11-29 |
+| stage-210-records-readme-refresh | Records and README refresh | COMPLETE | 2026-12-03 |
 
 ## Key commands
 

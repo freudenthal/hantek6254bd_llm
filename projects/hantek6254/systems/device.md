@@ -1,6 +1,6 @@
 # hantek6254 — system: device
 
-**Updated:** 2026-12-03 (stage 190)
+**Updated:** 2026-12-03 (stage 210)
 **Cap:** 40 KB.
 
 ## Files
@@ -29,8 +29,9 @@
   `ZeroTrim`, `default_trim_path()`, `Calibration.codes_per_step()` (stage 105);
   `GainMatch`, `branch_errors()`, `fine_gain_writes()`, `default_gain_path()`, `BRANCH_PHASES`,
   `FULL_SCALE` (stage 106); `lane_order()`, `GainMatch.inputs`, 4-input `BRANCH_PHASES`
-  (stage 107); `VoltsCal`, `default_volts_path()` (stage 135); `GeneratorTrim` (stage
-  140); `CalibrationFileError`, `ZERO_TRIM_LIMIT`, `_UnitFile` (one `save()` with
+  (stage 107); `VoltsCal`, `default_volts_path()`, `VOLTS_FACTOR_LIMIT` (stage 135);
+  `GeneratorTrim`, `GENERATOR_GAIN_LIMIT`, `GENERATOR_FREQUENCY_LIMIT`, `GENERATOR_ZERO_LIMIT`
+  (stage 140); `CalibrationFileError`, `ZERO_TRIM_LIMIT`, `_UnitFile` (one `save()` with
   `_atomic_write()`, one `load()`) (stage 150).
 * `hantek6254/src/hantek6254/device/generator.py` (stage 120) — `GeneratorSettings`,
   `GeneratorError`, `WAVES`, `FREQUENCY_MAX`, `OUTPUT_MAX`, `dds_scale()`, `frequency_word()`,
@@ -38,7 +39,8 @@
   `cmd_parameters()`, `cmd_download()`. Pure functions.
 * `hantek6254/src/hantek6254/device/__init__.py` — exports.
 * `hantek6254/tests/test_timing.py`, `hantek6254/tests/test_scope.py`,
-  `hantek6254/tests/test_calibration.py`, `hantek6254/tests/test_generator.py` — unit tests.
+  `hantek6254/tests/test_calibration.py`, `hantek6254/tests/test_generator.py`,
+  `hantek6254/tests/test_volts_cal.py` (stage 135) — unit tests.
 * `.llm/instruments/capturecheck/capturecheck.py` — hardware check.
 * `.llm/instruments/accuracy/accuracy.py` — offset, gain, interleave, time base, and trigger
   index sweeps (stage 100).
@@ -54,8 +56,9 @@ set the signal generator output.
 
 ## Inputs and outputs
 
-* `Scope(transport=None, sleep=time.sleep, clock=time.monotonic)`. Default transport:
-  `Transport()`. Context manager.
+* `Scope(transport=None, sleep=time.sleep, clock=time.monotonic, zero_trim_path=None,
+  gain_match_path=None, volts_cal_path=None)`. Default transport: `Transport()`. Context
+  manager. A path of None gives an empty user file (no trim, no match, no correction).
 * `open()`: `Transport.open()`, `read_calibration()`, `Calibration.from_bytes()` (a bad
   signature or size gives `CaptureError`), `initialize_frontend()` (references §46). Time on
   the scope: about 0.3–0.4 s. `scope.calibration` is the `Calibration` object.
@@ -99,6 +102,18 @@ set the signal generator output.
   it out as it is (it is not a `TransportError`) and closes the transport; a damaged
   EEPROM table still gives `CaptureError`. A channel field must be an int from 0 to 3
   (not 1.0 or true). A zero trim step must be within ±`ZERO_TRIM_LIMIT` (0x4000).
+  `Scope._load_user_files()` loads the three files in `open()`.
+* Stage 135 (`decisions.md` §160): `Scope(volts_cal_path=...)` loads a `VoltsCal`
+  (`volts-cal.json`, `default_volts_path()`, same rules as the zero trim): the volts factor
+  (true volts / nominal volts) by (channel, range index), each in `VOLTS_FACTOR_LIMIT`
+  (0.85–1.2); factor 1 for a range with no entry. The factors come from a measurement
+  against a reference (the FNIRSI meter, `crosscheck export`). `poll()` puts
+  `VoltsCal.gains(ranges)` in `Frame.gains`; `arm()` sends the level code whose corrected
+  volts are the nominal volts of `Trigger.level`. The scope settings do not change.
+* Stage 140: `VoltsCal.generator` is an optional `GeneratorTrim(offset_gain, offset_zero,
+  amplitude_gain, frequency_gain)` (true / set; gains 0.85–1.2, frequency 0.999–1.001,
+  |offset_zero| ≤ 0.1 V). `set_generator()` passes it to `cmd_parameters()`, which sends
+  the set value that gives the true value; `Scope.generator` keeps the set values.
 * `Settings(ranges, coupling, rate, depth, channels)`. `ranges` are volts per division from
   `RANGES` (2 mV to 10 V). `coupling` is `"DC"` or `"AC"`. `channels` is a sorted tuple of
   0-based inputs. `depth` must be in `depths_for(lane_count(channels))`.
@@ -118,7 +133,8 @@ set the signal generator output.
   (`CaptureError`).
 * `read_frozen(address)` reads the frozen record again from a start address. It gives the same
   bytes as the frame (stage 050 hardware check).
-* `Frame(data, channels, rate, depth, triggered, trigger_index, start_address, settings)`.
+* `Frame(data, channels, rate, depth, triggered, trigger_index, start_address, settings,
+  gains)`. `gains` is the volts factor of each channel at its range (1 with no correction).
   `data` holds one `bytes` object per enabled channel. `trigger_index` is the first sample
   at or after the trigger edge (stage 100, `decisions.md` §60).
 
@@ -141,8 +157,11 @@ set the signal generator output.
   amplitude −6.1 % at 1 GSa/s and odd/even mismatch at 500 MSa/s (G-06); zero level error
   at ≤ 20 mV/div and at 0.2 and 2 V/div (G-05); time base within 0.0004 %.
 
-* The first frame after `open()` can hold a transient (wrong levels for part of the record).
-  Later frames, and frames after a range change, are clean. The upstream delays are the same.
+* The first frame after `open()` holds a transient. Stage 200 (`capturecheck --first`, 5
+  cycles, compensation output at 1 V/div): frame 1 Vpp 10–16 % high against frame 2. Later
+  frames, and frames after a range change, are clean. The upstream delays are the same.
+  `Scope` keeps the frame; the GUI worker drops it (`systems/gui.md`) and `capturecheck
+  --signal` discards one frame.
 * Without a zero trim: at 2 V/div the trace has an offset of about +3 codes. At 2 mV/div an
   open input sits about 1 division above centre: the calibration has only one block for all
   ranges ≤ 0.1 V/div. The zero trim corrects this (stage 105, G-08 for the rest).
@@ -161,7 +180,7 @@ set the signal generator output.
 ## Signal generator (stage 120)
 
 * `Scope.set_generator(GeneratorSettings)`: validate, then send only what changed since the
-  last call: `cmd_control(0)` (first call), `cmd_parameters()` (frequency, amplitude, offset,
+  last call (parameters trimmed by `volts_cal.generator`, stage 140): `cmd_control(0)` (first call), `cmd_parameters()` (frequency, amplitude, offset,
   wave; also at each switch on), the wave download (wave or duty changed), on/off. The
   first call after `open()` sends all; a first call with `enabled=False` sends off.
 * `GeneratorSettings(wave="sine", frequency=1000, amplitude=1.0, offset=0.0, duty=0.5,
@@ -172,8 +191,15 @@ set the signal generator output.
   worker sends the panel settings after each open, stage 125.)
   `generator` is None (not known) after `open()` and `close()`.
 * `SimulatedScope.set_generator()` validates and keeps the settings; no output.
-* Measured: frequency +245 ppm; amplitude 3–8 % low; offset +3.5 % (G-12); amplitude falls
-  above about 2 MHz (−13 dB at 25 MHz).
+* Measured with no trim (stage 130 meter, stage 200 `gencheck sweep --raw`): DC and offset
+  1.0695 × set + 11.3 mV; amplitude −3.7 to −8.4 %; frequency +244 ppm (G-12, closed by
+  stage 140).
+* With the trim (stage 140, against the meter): DC −1.8 to +2.6 V within −1.0 to +2.0 mV;
+  square 0.05 Hz −0.29 to −0.51 %; frequency within 1 ppm. Stage 200 `gencheck sweep`
+  (Hantek CH1 with the volts correction): amplitude +0.57 to +0.76 % (100 mV −2.2 %),
+  offset −2.6 to −13.2 mV, DC −8.2 to −15.9 mV, frequency −67 to +318 ppm up to 10 MHz.
+* The amplitude on the Gen Out node falls above about 2 MHz (stage 130: −0.66 dB at 2 MHz,
+  −8.3 dB at 10 MHz, −18.8 dB at 25 MHz; 25 MHz 0.03 V with 6 inputs on the node, G-07).
 
 ## Users
 

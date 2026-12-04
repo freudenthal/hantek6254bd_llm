@@ -1,6 +1,6 @@
 # hantek6254 — system: acquisition
 
-**Updated:** 2026-11-28 (stage 060)
+**Updated:** 2026-12-03 (stage 210)
 **Cap:** 40 KB.
 
 ## Files
@@ -17,21 +17,25 @@
 ## Responsibility
 
 Turn a raw `Frame` into volts and time. Give a simulated device with the same interface as
-`Scope`, for the GUI and the tests. No gain correction (the factory table has none). No record
-file load or save (stage 090).
+`Scope`, for the GUI and the tests. The factory table has no gain correction. The volts
+correction (stage 135, `decisions.md` §160) comes in the frame: `Frame.gains` holds the volts
+factor of each channel at its range, and `decode()` multiplies the nominal scale by it. With
+no `volts-cal.json` each factor is 1. No record file load or save (`systems/analysis.md`).
 
 ## Inputs and outputs
 
-* `codes_to_volts(codes, volts_per_div, probe=1.0)` → numpy float64:
-  `(code - 128) * volts_per_div * probe / 25`. `volts_to_code(volts, volts_per_div, probe)` is
-  the inverse, not rounded and not clipped (use it for `Trigger.level`).
+* `codes_to_volts(codes, volts_per_div, probe=1.0, gain=1.0)` → numpy float64:
+  `(code - 128) * volts_per_div * probe * gain / 25`. `gain` is the volts factor (true volts /
+  nominal volts). `volts_to_code(volts, volts_per_div, probe)` is the inverse of the nominal
+  scale, not rounded and not clipped (use it for `Trigger.level`; `Scope.arm()` moves the
+  level code by the volts factor, stage 135).
 * `time_axis(frame)`: `(k - origin) / rate` seconds. Origin = `trigger_index`, or `depth // 2`
   if not triggered.
 * `decode(frame, probes=(1, 1, 1, 1))` → `Waveform(channels, volts, time, rate, triggered,
-  clipped)`. `clipped[i]` is true if channel `i` has a code 0 or 255: its volts are not valid
+  clipped)`. The volts of channel `ch` use `frame.gains[ch]`. `clipped[i]` is true if channel `i` has a code 0 or 255: its volts are not valid
   there.
 * `ScopeDevice` (runtime-checkable protocol): `open`, `close`, context manager, `apply`, `arm`,
-  `poll`, `capture`, `read_frozen`; attributes `settings`, `channels`, `rate`, `depth`. `Scope`
+  `poll`, `capture`, `read_frozen`, `set_generator` (stage 120); attributes `settings`, `channels`, `rate`, `depth`. `Scope`
   and `SimulatedScope` meet it with the same method parameters (unit test).
 * `SimulatedScope(signals=None, seed=0, noise_codes=0.3, sleep, clock)`:
   * `signals`: 4 functions from a time array (s) to volts at the BNC. Default: CH1 0 to 2 V
@@ -44,7 +48,10 @@ file load or save (stage 090).
     `depth // 2`. No edge: auto gives an untriggered frame; normal gives `None`, so
     `capture()` times out with `CaptureError`.
   * `read_frozen(address)` gives the last frame again; another address raises `CaptureError`.
-  * `calibration` is `Calibration.uniform()`. The same seed gives the same frames.
+  * `calibration` is `Calibration.uniform()`. The same seed gives the same frames; `open()`
+    starts the noise again from the seed. Frames have `gains` 1 (no volts correction).
+  * `set_generator(settings)` checks the settings and keeps them in `generator`. The
+    simulator has no generator output.
   * A poll returns at once: the simulator does not pace frames in real time.
 
 ## Depends on
