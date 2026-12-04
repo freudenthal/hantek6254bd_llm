@@ -2,7 +2,7 @@
 
 **Role:** what we chose and why. Append only. Number in tens.
 **Cap:** 40 KB.
-**Updated:** 2026-11-28
+**Updated:** 2026-12-03 (stage 220)
 
 ## 10. Do not use the Hantek kernel driver
 
@@ -100,6 +100,11 @@
   Factors measured on this unit only (not valid for other units). A gain match from a user
   signal (needs the probe on the compensation output; backlog 106).
 * **Affects:** `device/calibration.py`, `device/scope.py`, known gap G-06.
+* Note (stage 220, 2026-12-03): the Why takes "2.000 V at 1 V/div" (stage 100) as the
+  correct gain. That premise was wrong: against the FNIRSI meter the scope read 1.5–5.8 %
+  low (stage 130), and the compensation output is about 2.08 V (stage 135). The decision
+  stays: the table is a ratio between ADC input modes, and the volts correction (§160)
+  sets the absolute scale.
 
 ## 80. Zero trim with the offset DAC, measured by the user
 

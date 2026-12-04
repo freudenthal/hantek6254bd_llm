@@ -2,7 +2,7 @@
 
 **Role:** terms. One term, one meaning. Definitions only.
 **Cap:** 40 KB.
-**Updated:** 2026-11-28
+**Updated:** 2026-12-03 (stage 220)
 
 | Term | Meaning | Do not confuse with |
 |---|---|---|
@@ -17,3 +17,7 @@
 | Simulated device | A Python object that gives the device interface and makes synthetic frames. It needs no hardware. | Replay, which plays back a saved raw record. |
 | Raw record | A file with unconverted ADC samples and the settings that made them. Extension `.hk6254`. | CSV export, which holds volts. |
 | Hardware check | A manual test that needs the scope connected. It is not part of the verification command. | Unit test, which needs no hardware. |
+| Volts factor | True volts / nominal volts of one channel at one range. `Frame.gains` holds the factor of each channel; `decode()` multiplies by it. | Stream gain, the cmd `0x1E` multiplier (1024 = ×1) inside the FPGA. |
+| Volts correction | The per-unit file `volts-cal.json`: a volts factor for each channel and range, and an optional generator trim (`decisions.md` §160, §170). | Gain match, which makes the ADC input modes of a channel agree, not the volts. |
+| Generator trim | Gains and a zero offset (true / set) that make the generator output the set values. Stored in the volts correction. | `dds_scale`, the amplitude scale from EEPROM `0x15E0`. |
+| Window state | The file `window-state.json`: the window settings that the real-scope window saves at close and restores at start (`decisions.md` §180). | Calibration files, which belong to one scope. |

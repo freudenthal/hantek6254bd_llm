@@ -56,11 +56,17 @@ Do not copy it into another file.
 | One source file in `instruments/` | 40 KB |
 
 The boot read is `readme.md`, `todo.md`, `corrections.md`, the stage file, and the files that
-**Required reading** names. Their sizes must sum to 40 KB or less. Check the caps with:
+**Required reading** names. Their sizes must sum to 40 KB or less. Check the caps with both
+commands. The first misses source files; the second finds them (a 53 KB `crosscheck.py` in
+stage 135):
 
 ```
 find .llm -name '*.md' -size +40k
+find .llm/instruments -size +40k
 ```
+
+The second command also prints data files in `instruments/<name>/data/`. They are inputs, not
+source files, and have no cap. Name them in the run log.
 
 If a stage needs a fourth run, the stage was too big. Say so in **Open questions**. Split the
 remainder into a new stage.

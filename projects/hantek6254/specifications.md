@@ -3,7 +3,7 @@
 **Role:** scope, environment, directory layout, and external interfaces. The other reference
 files are listed in `.llm/handbook.md` §2.
 **Cap:** 40 KB. Promote a section to its own file before you reach the cap.
-**Updated:** 2026-11-28
+**Updated:** 2026-12-03 (stage 220)
 
 ## 10. Purpose and scope
 
@@ -14,6 +14,8 @@ Operate a Hantek 6254BD on Windows 11 with Memory Integrity on. Supply these ite
 * A simulated device that gives the same interface as the real device.
 * A PyQt6 GUI with live display of 4 channels, run, stop, single, trigger, and timebase controls.
 * Measurements, CSV export, and raw capture save and replay.
+* Signal generator control (sine, square, ramp, DC) from the window and from Python.
+* Per-unit corrections: zero trim, gain match, volts correction, generator trim.
 
 ### 11. Non-goals
 
@@ -22,18 +24,26 @@ Operate a Hantek 6254BD on Windows 11 with Memory Integrity on. Supply these ite
 * No support for other Hantek models in this project. A later project can add them.
 * No Linux or macOS packaging. The code can stay portable, but nobody tests it there.
 * No arbitrary waveform (file) download for the generator. Stage 120 gives sine, square,
-  ramp, and DC from Python; backlog 125 adds the window controls.
+  ramp, and DC from Python; stage 125 added the window controls.
 
 ## 20. Environment, build, and execution
 
-* **Verification command:** `uv run pytest -q`. Run it in `hantek6254\`. Stage 106 result:
-  234 passed in 5.79 s.
+* **Verification command:** `uv run pytest -q`. Run it in `hantek6254\`. Stage 220
+  baseline: 438 passed in 10.52 s. The current result is in `todo.md` (Verification).
 * **Build command:** `uv sync`. Run it in `hantek6254\`. It makes `hantek6254\.venv`.
 * **Run command:** `uv run hantek6254`. Run it in `hantek6254\`. It uses the real scope.
   `uv run hantek6254 --simulated` uses the simulated device. `uv run hantek6254 <file.hk6254>`
   opens a record at start. `uv run hantek6254 --zero-cal` measures the zero trim with all
   inputs open (stage 105). `uv run hantek6254 --gain-cal` measures the gain match with the
-  probe compensation output (stage 106).
+  probe compensation output (stage 106). `uv run hantek6254 --install-shortcut` and
+  `--remove-shortcut` make and delete the desktop and Start menu shortcut to the GUI entry
+  `hantek6254-gui` (no console; stage 110).
+* **User files** in `%LOCALAPPDATA%\hantek6254\` (one scope each, with its ID string):
+  `zero-trim.json` (stage 105), `gain-match.json` (stage 106), `volts-cal.json` (volts factors
+  and the generator trim, stages 135 and 140; made by the instrument `crosscheck export`, no
+  product command), `window-state.json` (stage 180, the real scope only), and the log
+  `hantek6254.log` (256 KB, 1 backup; stage 170: both entries write it). A damaged
+  calibration file stops the open with no retry (stage 160).
 * **Toolchain and versions:**
   * Windows 11 Pro 10.0.26200, x64. Memory Integrity on.
   * Python 3.12.0 at `C:\Program Files\Python312\python.exe`.
@@ -43,8 +53,9 @@ Operate a Hantek 6254BD on Windows 11 with Memory Integrity on. Supply these ite
     environment must declare its own dependencies. Do not rely on the global packages.
   * `.python-version` pins 3.12. uv uses the global Python 3.12.0 for `.venv`. Without the pin,
     uv picked a uv-managed CPython 3.13.15.
-  * Project dependencies, locked in `uv.lock` on 2026-11-28: pyusb 1.3.1, libusb-package
-    1.0.30.1, numpy 2.5.5, PyQt6 6.12.1, pyqtgraph 0.14.0. Development: pytest 9.2.0.
+  * Project dependencies, locked in `uv.lock` (unchanged from 2026-11-28 to 2026-12-03):
+    pyusb 1.3.1, libusb-package 1.0.30.1, numpy 2.5.5, PyQt6 6.12.1 (Qt 6.12.1 wheels),
+    pyqtgraph 0.14.0. Development: pytest 9.2.0. Build backend `uv_build` 0.12.x.
   * `libusb-package` supplies `libusb-1.0.dll` for Windows. Verified by
     `tests/test_smoke.py::test_libusb_backend_loads`.
   * Zadig 2.9 bound WinUSB to the scope on 2026-11-28. The user runs it with administrator rights.
@@ -52,39 +63,38 @@ Operate a Hantek 6254BD on Windows 11 with Memory Integrity on. Supply these ite
 
 ## 30. Directory layout
 
-Workspace root: `C:\Users\greenblob\Documents\hantek\`.
+Workspace root: `C:\Users\greenblob\Documents\hantek\` (2026-12-03).
 
 ```
 hantek\
 ├── .llm\                          Workspace documents. Own repository.
 ├── hantek6254\                    Product repository. Created 2026-11-28.
-├── Hantek-6000_Ver2.2.7_D20220325\ Vendor software, drivers, SDK, and manuals. Read only.
-├── hantekdriver\                  Vendor driver, newer package. Read only. HVCI blocks it.
-└── hanteksdk\                     Copy of the vendor SDK. Read only.
+└── hanteksdk.zip                  Vendor SDK archive. Read only.
 ```
 
-Product layout. Stage 010 made `pyproject.toml`, `uv.lock`, `.python-version`, `.gitignore`,
-`LICENSE`, `THIRD_PARTY_NOTICES.md`, `src\hantek6254\__init__.py`, and `tests\test_smoke.py`.
-Stage 040 made `src\hantek6254\usb\` and `tests\fake_usb.py`, `tests\test_transport.py`. Stage
-050 made `src\hantek6254\device\` and `tests\test_timing.py`, `tests\test_scope.py`. Stage 060
-made `device\calibration.py`, `src\hantek6254\acquisition\` (decode, interface, simulated
-device), and `tests\test_calibration.py`, `tests\test_decode.py`, `tests\test_simulated.py`. Stage 070
-made `src\hantek6254\gui\`, `tests\test_gui.py`, `README.md`, and the `hantek6254` script entry.
-Stage 080 made `gui\controls.py` and `tests\test_controls.py`. Stage 090 made
-`src\hantek6254\analysis\`, `gui\cursors.py`, `tests\test_measure.py`, `tests\test_records.py`.
+The three vendor folders of 2026-11-28 (software and manuals, the newer driver package, an
+SDK copy) are no longer in the workspace. Their facts are in `.llm/references/`
+(`hantek-sdk.md`).
+
+Product layout (`git ls-files`, 2026-12-03). `testing.md` §20 lists the test files.
 
 ```
 hantek6254\
-├── pyproject.toml
+├── pyproject.toml, uv.lock, .python-version, .gitignore
 ├── README.md                      End-user documentation.
-├── THIRD_PARTY_NOTICES.md         Upstream license notices.
+├── LICENSE, THIRD_PARTY_NOTICES.md
 ├── src\hantek6254\
-│   ├── usb\                       Transport: open, control transfers, bulk reads.
-│   ├── device\                    Scope commands, settings, calibration.
-│   ├── acquisition\               Frames, decode to volts, simulated device.
-│   ├── analysis\                  Measurements, export, replay.
-│   └── gui\                       PyQt6 and pyqtgraph application.
-└── tests\                         Unit tests. No hardware.
+│   ├── usb\transport.py           Open, start-up, control transfers, bulk reads.
+│   ├── device\                    timing.py, frontend.py (relays, ADC mux, gain register),
+│   │                              record.py (status, addresses, trigger index), scope.py,
+│   │                              autocal.py (zero and gain calibration), calibration.py
+│   │                              (EEPROM tables and the per-unit files), generator.py.
+│   ├── acquisition\               decode.py, interface.py (ScopeDevice), simulated.py.
+│   ├── analysis\                  measure.py, records.py (.hk6254 and CSV).
+│   └── gui\                       app.py (entries, scope_factory), window.py, worker.py,
+│                                  controls.py, view.py, cursors.py, generator_panel.py,
+│                                  launcher.py (icon, log, shortcuts), state.py.
+└── tests\                         fake_usb.py and 17 test files. No hardware.
 ```
 
 ## 40. External interfaces and data formats
@@ -136,9 +146,10 @@ hantek6254\
 * Base sample clock 125 MHz. The HMCAD1511 interleaves to 1 GSa/s in total.
 * Sample memory: 65536 bytes. Depth per channel: 4096 to 65536, with depth × lanes ≤ 65536.
 * Samples: unsigned 8-bit. 25 codes per division. Code 128 is the centre.
-* Probe compensation output of this unit: 0 to 2.0 V square wave, 1000 Hz (stage 050). The
-  upstream SAMPLE output reads about 0.2 V. ASSUMPTION: the 2.0 V amplitude is not a reference
-  (G-03).
+* Probe compensation output of this unit: 0 V to about 2.08 V square wave, 1000 Hz. On the
+  nominal scale it reads 2.00–2.04 V (stages 050, 135); with the volts correction 2.109 V
+  Vpp (stage 135 `guilive`). It is not a reference: the FNIRSI meter is (`decisions.md`
+  §150, G-24). The upstream SAMPLE output reads about 0.2 V.
 * Upstream tested maxima: 1 GSa/s and 65536 points with 1 channel, 500 MSa/s and 32768 points
   with 2 channels, 250 MSa/s and 16384 points with 4 channels. Source: hantek6254bd-mac
   README.
@@ -159,8 +170,8 @@ hantek6254\
 * The user removed the Hantek driver store packages `oem213.inf` and `oem219.inf` (version
   3.4.7.0) on 2026-11-28 with `pnputil /delete-driver ... /uninstall`. `Hantek6000BAMD64.SYS`
   is gone. The service key `Oscilloscope` stays in the registry, with no driver file. The vendor
-  copies stay in the workspace folders. The only driver package for `04B5:6CDE` is now
+  copies were in the workspace folders of 2026-11-28 (not there on 2026-12-03). The only driver package for `04B5:6CDE` is now
   `oem220.inf` (WinUSB).
 * The other port instance `...&0&2` (not present) still records the old Hantek binding. To
-  remove the record (optional, administrator):
+  remove the record (optional, administrator; a user task that no stage does):
   `pnputil /remove-device "USB\VID_04B5&PID_6CDE\5&242A2F40&0&2"`.

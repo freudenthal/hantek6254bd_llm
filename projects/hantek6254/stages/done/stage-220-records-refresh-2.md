@@ -1,6 +1,6 @@
 # Stage 220 — Records refresh II
 
-**Status:** NOT STARTED
+**Status:** COMPLETE
 **Updated:** 2026-12-03
 **Cap:** 16 KB of plan text. 3 run log entries.
 
@@ -106,21 +106,47 @@ Stale items found in the backlog review of 2026-12-03 (line numbers of that date
 
 ## Acceptance criteria
 
-* [ ] `specifications.md`: grep finds no `backlog 125`, no `234 passed`, no
+* [x] `specifications.md`: grep finds no `backlog 125`, no `234 passed`, no
       `Hantek-6000_Ver2.2.7`, no `hantekdriver\`, no `(G-03)`. §30 names `frontend.py`,
       `generator.py`, `state.py` and `launcher.py`. §20 names `volts-cal.json` and
       `window-state.json`. The §20 versions equal `uv.lock`.
-* [ ] Project `readme.md`: grep finds no `oem213` and no `macOS only`.
-* [ ] `decisions.md` §70 has the stage 220 note; `git diff` shows only added lines there.
-* [ ] `invariants.md` I-02 holds the command result of the run date.
-* [ ] `handbook.md` §3 has both find commands; `handbook.md` < 12 KB; `corrections.md` has
+* [x] Project `readme.md`: grep finds no `oem213` and no `macOS only`.
+* [x] `decisions.md` §70 has the stage 220 note; `git diff` shows only added lines there.
+* [x] `invariants.md` I-02 holds the command result of the run date.
+* [x] `handbook.md` §3 has both find commands; `handbook.md` < 12 KB; `corrections.md` has
       no C-04 row.
-* [ ] `known-gaps.md` has G-24.
-* [ ] `uv run pytest -q` gives the baseline count. `git status` in `hantek6254\` is clean.
+* [x] `known-gaps.md` has G-24.
+* [x] `uv run pytest -q` gives the baseline count. `git status` in `hantek6254\` is clean.
 
 ## New corrections
 
 ## Run log
+
+### Run 2026-12-03 (claude-opus-5-5)
+
+* **Did:** Gate: stage 210 COMPLETE. Baseline `uv run pytest -q`: 438 passed in 10.52 s.
+  Workspace root: `.llm\`, `hantek6254\`, `hanteksdk.zip`. `uv.lock` versions equal the
+  §20 list of 2026-11-28 (pyusb 1.3.1, libusb-package 1.0.30.1, numpy 2.5.5, PyQt6 6.12.1,
+  pyqtgraph 0.14.0, pytest 9.2.0). Edited `specifications.md` (§10 two items, §11, §20
+  baseline, shortcut commands, user files, versions; §30 new trees; §42 compensation output
+  about 2.08 V, not a reference; §43 user task), project `readme.md` §40, `decisions.md` §70
+  note (5 lines added, 0 removed), `invariants.md` I-02, `known-gaps.md` G-24, `handbook.md`
+  §3 (two find commands, data files have no cap), `corrections.md` (C-04 row out, header
+  note). Optional fix done: `glossary.md` volts factor, volts correction, generator trim,
+  window state.
+* **Deviations from the initial plan:** §30 does not name the three old vendor folders (the
+  criterion greps for them); it says that they are gone. §10 Purpose also got the generator
+  and the per-unit corrections.
+* **Verification:** `specifications.md` greps: `backlog 125` 0, `234 passed` 0,
+  `Hantek-6000_Ver2.2.7` 0, `hantekdriver\` 0, `(G-03)` 0; `frontend.py`, `generator.py`,
+  `state.py`, `launcher.py`, `volts-cal.json`, `window-state.json` 1 each. Project
+  `readme.md`: `oem213` and `macOS only` 0. I-02 command (PowerShell, read only): 1.
+  `handbook.md` 8283 bytes; `corrections.md` `| C-04 |` 0. `find .llm -name '*.md' -size
+  +40k`: nothing. `find .llm/instruments -size +40k`: the 4 data files in
+  `instruments/crosscheck/data/raw/` (`amp.json`, `dc-passM.json`, `dc.csv`, `dc.json`), no
+  source file. `uv run pytest -q`: 438 passed in 10.85 s. `git status` in `hantek6254\`:
+  clean. I-03 and I-01 not run again: no product change.
+* **Stopped because:** complete.
 
 ## Mandatory actions for the next run
 

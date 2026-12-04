@@ -7,15 +7,15 @@
 ## Current state
 
 * **Active stage:** none.
-* **Last action:** 2026-12-03: stage 210 complete. `systems/` device, gui, acquisition,
-  analysis and `testing.md` §20 (one row per test file, all counts OK) match the code;
-  product `README.md`: clone URL, accuracy with and without `volts-cal.json`, Volts
-  correction, generator accuracy, `gains` in records, window settings, damaged file, `Cal:`.
-* **Next action:** Stage 220 (written 2026-12-03), then 230, then 250 (*bench*: CH1 on
-  Gen Out). Backlog reviewed 2026-12-03. The user starts each stage.
+* **Last action:** 2026-12-03: stage 220 complete (records only). `specifications.md`
+  §10–§43, project `readme.md` §40, `invariants.md` I-02 (value 1), the `decisions.md` §70
+  note, G-24 (meter not checked against an outside reference), `handbook.md` §3 cap check
+  (C-04 retired), glossary terms. Stage 210 before: systems documents and README.
+* **Next action:** Stage 230 (written 2026-12-03), then 250 (*bench*: CH1 on Gen Out). The
+  user starts each stage.
 * **Bench:** Hantek CH1 (probe ×1) on the probe compensation output (stage 200).
 * **Verification** (one line per check):
-  * `uv run pytest -q` in `hantek6254\`: 438 passed in 10.78 s (stage 210, 2026-12-03).
+  * `uv run pytest -q` in `hantek6254\`: 438 passed in 10.85 s (stage 220, 2026-12-03).
   * I-03 (no device): 438 passed; I-01 grep: no match (stage 210, 2026-12-03).
   * `guishot`: PASS (stage 180, 2026-12-03).
   * `guilive` 12 of 12, `--replug` PASS (stage 200, 2026-12-03).
@@ -63,7 +63,7 @@
 | stage-190-split-scope-module | Split scope.py by concern | COMPLETE | 2026-12-03 |
 | stage-200-generator-instruments-ac-first-frame | Generator instruments on the application scope, AC coupling, first frame | COMPLETE | 2026-12-03 |
 | stage-210-records-readme-refresh | Records and README refresh | COMPLETE | 2026-12-03 |
-| stage-220-records-refresh-2 | Records refresh II | NOT STARTED | 2026-12-03 |
+| stage-220-records-refresh-2 | Records refresh II | COMPLETE | 2026-12-03 |
 | stage-230-test-infrastructure | Test infrastructure | NOT STARTED | 2026-12-03 |
 | stage-250-clip-flag-stream-gain | Clip flag at a stream gain that is not 1024 | NOT STARTED | 2026-12-03 |
 

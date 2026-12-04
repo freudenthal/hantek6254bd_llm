@@ -2,7 +2,7 @@
 
 **Role:** what the project is and why it exists. Stable. Rarely changes.
 **Cap:** 40 KB.
-**Updated:** 2026-11-28
+**Updated:** 2026-12-03 (stage 220)
 
 ## 10. What the project is
 
@@ -36,7 +36,9 @@ tasks:
 * Windows 11 Pro, x64, build 10.0.26200. Memory Integrity is on and stays on.
 * Python 3.12. PyQt6 and pyqtgraph for the GUI. pyusb and libusb for USB.
 * The scope enumerates as USB VID `04B5`, PID `6CDE`. It needs a USB 2.0 high-speed link.
-* The Hantek driver packages `oem213.inf` and `oem219.inf` are in the Windows driver store.
-  They can take the device back from WinUSB. See `known-gaps.md`.
-* The open-source protocol code was tested on one 6254BD on macOS only. Gain, bandwidth, and
-  interleave accuracy are not verified.
+* The scope uses the WinUSB driver (Zadig, one time for each USB port). The user removed the
+  Hantek driver packages from the driver store on 2026-11-28 (`specifications.md` §43).
+* All measurements are of one 6254BD unit. Gain, offset, interleave, time base, trigger, and
+  AC coupling are verified on it (stages 100–200). The input bandwidth is not (G-07). The
+  volts reference is one FNIRSI 2C53T meter, not checked against an outside reference
+  (G-24).
